@@ -92,7 +92,9 @@ export function creerCase(jour, x, z, rotY, { hauteur = 2.0, recul = 1.7 } = {})
 
 // Porte vers la salle suivante : un battant cintré qui pivote sur ses gonds, un passage lumineux derrière.
 // type 'retour' : la porte par laquelle on est arrivé, qui ramène à la salle précédente.
-export function creerPorte(x, z, rotY, libelle = '', type = 'porte') {
+// options.voirAuTravers : pas de passage lumineux ni de fond noir — la salle a modélisé ce qu'il y a
+// derrière (et percé son mur), on le voit quand la porte s'ouvre (ex. l'escalier de la salle à manger).
+export function creerPorte(x, z, rotY, libelle = '', type = 'porte', { voirAuTravers = false } = {}) {
   const g = new THREE.Group();
   g.position.set(x, 0, z); g.rotation.y = rotY;
   const matPorte = new THREE.MeshStandardMaterial({ map: T.porte(), roughness: 0.85, side: THREE.DoubleSide });
@@ -105,9 +107,10 @@ export function creerPorte(x, z, rotY, libelle = '', type = 'porte') {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + 0.95) / 1.9, pos.getY(i) / 3.45);
   const matPassage = new THREE.MeshBasicMaterial({ map: T.passage(), transparent: true, opacity: 0, depthWrite: false });
   const passage = new THREE.Mesh(geoPassage, matPassage);
-  passage.position.z = 0.015; g.add(passage);
+  passage.position.z = 0.015;
   const fond = new THREE.Mesh(geoPassage, new THREE.MeshBasicMaterial({ color: 0x080504 }));
-  fond.position.z = 0.01; g.add(fond);
+  fond.position.z = 0.01;
+  if (!voirAuTravers) g.add(passage, fond);
 
   // battant, articulé sur le côté gauche
   const battant = new THREE.Group();

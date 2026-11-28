@@ -30,9 +30,12 @@ window.CALENDRIER = {
 
   salles: [
     { id: "table-ronde",    nom: "La salle de la Table ronde", jours: [1, 2, 3, 4, 5, 6, 7] },
-    { id: "salle-a-manger", nom: "La salle à manger",          jours: [8, 9, 10, 11, 12, 13, 14] },
-    { id: "chambre-du-roi", nom: "La chambre du roi",          jours: [15, 16, 17, 18, 19, 20, 21] },
-    { id: "taverne",        nom: "La taverne",                 jours: [22, 23] },
+    { id: "salle-a-manger", nom: "La salle à manger",          jours: [8, 9, 10] },
+    { id: "chambre-du-roi", nom: "La chambre du roi",          jours: [11, 12, 13] },
+    { id: "salle-du-trone", nom: "La salle du trône",          jours: [14, 15, 16] },
+    // provisoire : la cour (carrefour) sera insérée ici par la conversation Mécanique
+    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19] },
+    { id: "taverne",        nom: "La taverne",                 jours: [20, 21, 22, 23] },
     { id: "cour-enneigee",  nom: "La cour sous la neige",      jours: [24] }
   ],
 

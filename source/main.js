@@ -9,10 +9,14 @@ import * as T from './textures.js';
 import { chargerGif } from './gif.js';
 import { chargerRessources } from './chargement.js';
 import * as tableRonde from './salles/tableRonde.js';
+import * as salleAManger from './salles/salleAManger.js';
 
 const D = window.CALENDRIER || { annee: 2026, salles: [], cases: [], decor: [] };
 // Une entrée par salle modélisée. Les salles suivantes s'ajoutent ici, semaine après semaine.
-const CONSTRUCTEURS = { 'table-ronde': { construire: tableRonde.construireTableRonde, ressources: tableRonde.ressources } };
+const CONSTRUCTEURS = {
+  'table-ronde': { construire: tableRonde.construireTableRonde, ressources: tableRonde.ressources },
+  'salle-a-manger': { construire: salleAManger.construireSalleAManger, ressources: salleAManger.ressources }
+};
 
 const $ = (s) => document.querySelector(s);
 const APERCU = /apercu/.test(location.hash) || /apercu/.test(location.search);
@@ -255,7 +259,7 @@ let salle = null;
 // Salles dans l'ordre du calendrier
 const salleVoisine = (id, sens) => { const i = D.salles.findIndex((s) => s.id === id); return i < 0 ? null : D.salles[i + sens] || null; };
 const premierJour = (s) => (s?.jours?.length ? Math.min(...s.jours) : 25);
-const etat ={ yaw: 0, pitch: -0.04, cible: null, glisse: null };
+const etat ={ yaw: 0, pitch: -0.04, cible: null, glisse: null, parcours: null };
 const gifs = new Map();
 let modaleOuverte = false;
 let sequenceEnCours = false;
@@ -301,7 +305,7 @@ async function chargerSalle(id, progres) {
   scene.background = new THREE.Color(salle.brouillard);
   scene.fog = new THREE.Fog(salle.brouillard, 14, 34);
   camera.position.set(salle.depart.x, OEIL, salle.depart.z);
-  etat.yaw = salle.depart.yaw; etat.pitch = (salle.depart.pitch ?? 0) + (innerWidth < innerHeight ? 0.06 : 0); etat.cible = null; etat.glisse = null;
+  etat.yaw = salle.depart.yaw; etat.pitch = (salle.depart.pitch ?? 0) + (innerWidth < innerHeight ? 0.06 : 0); etat.cible = null; etat.glisse = null; etat.parcours = null;
   $('#nomSalle').textContent = D.salles.find((s) => s.id === id)?.nom || '';
   dejaJoue.clear();
   for (const j of Object.keys(salle.cases).map(Number)) {
@@ -415,8 +419,31 @@ function allerA(arret, fin, dureeMin = 0.35) {
   };
 }
 
+// Parcours en 3D le long d'une suite de points (ex. montée d'un escalier en colimaçon derrière une porte).
+// Le regard suit la direction de la marche (un peu vers le haut quand on monte) ; la hauteur des yeux suit les points.
+function suivreParcours(points, duree, fin) {
+  const courbe = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p.x, p.y ?? OEIL, p.z)), false, 'centripetal');
+  etat.cible = null; etat.glisse = null;
+  etat.parcours = { courbe, t: 0, dur: duree, fin, avance: Math.min(0.15, 2.0 / courbe.getLength()) };
+}
+function avancerParcours(dt) {
+  const pc = etat.parcours;
+  pc.t = Math.min(1, pc.t + dt / pc.dur);
+  const u = lisse(pc.t);
+  pc.courbe.getPointAt(u, camera.position);
+  // on regarde un peu plus loin sur le chemin (dans un colimaçon, le regard anticipe le virage)
+  const d = pc.courbe.getPointAt(Math.min(1, u + pc.avance)).sub(camera.position);
+  if (d.lengthSq() < 1e-6) d.copy(pc.courbe.getTangentAt(Math.min(0.999, u)));
+  const yaw = Math.atan2(-d.x, -d.z), pitch = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.2, -0.15, 0.15);
+  const k = Math.min(1, dt * 4);
+  etat.yaw = angleVers(etat.yaw, yaw, k);
+  etat.pitch += (pitch - etat.pitch) * k;
+  camera.rotation.set(etat.pitch, etat.yaw, 0);
+  if (pc.t >= 1) { etat.parcours = null; pc.fin?.(); }
+}
+
 function toucher(x, y) {
-  if (sequenceEnCours) return;
+  if (sequenceEnCours || etat.parcours) return;
   const h = viser(x, y);
   if (!h) return;
   const a = h.object.userData.action;
@@ -480,7 +507,13 @@ async function arriverDans(id, par) {
   const porte = par === 'avant' ? salle.porteRetour : par === 'arriere' ? salle.porte : null;
   const arrivee = par === 'avant' ? salle.entree || (porte && devantPorte(porte, 2.2)) : porte ? devantPorte(porte, 2.2) : null;
   if (!arrivee) return;
-  if (porte && !MOUVEMENT_REDUIT) {
+  if (par === 'arriere' && porte?.parcours && !MOUVEMENT_REDUIT) {
+    // on redescend le parcours (l'escalier) à l'envers, puis la porte se referme derrière nous
+    const pts = [...porte.parcours.points].reverse();
+    camera.position.set(pts[0].x, pts[0].y ?? OEIL, pts[0].z);
+    porte.ouverture = 1; porte.cible = 1;
+    suivreParcours(pts, porte.parcours.duree * 0.85, () => { porte.cible = 0; });
+  } else if (porte && !MOUVEMENT_REDUIT) {
     // on sort de l'embrasure de la porte, qui se referme derrière nous
     const s = devantPorte(porte, 0.9);
     camera.position.set(s.x, OEIL, s.z);
@@ -508,15 +541,24 @@ function passerLaPorte(sens = 1) {
         setTimeout(() => { p.cible = 0; sequenceEnCours = false; }, 2200);
         return;
       }
-      // on avance à travers la porte pendant que l'écran s'assombrit
-      allerA(p.traversee, null, 1.6);
       const fondu = $('#fondu');
-      setTimeout(() => fondu.classList.add('actif'), 700);
-      setTimeout(async () => {
+      const arrivee = async () => {
         await arriverDans(p.versSalle, sens > 0 ? 'avant' : 'arriere');
         fondu.classList.remove('actif');
         sequenceEnCours = false;
-      }, 1500);
+      };
+      if (p.parcours && !MOUVEMENT_REDUIT) {
+        // la salle a prévu un chemin derrière la porte (escalier…) : on le suit, puis fondu au noir
+        const duree = p.parcours.duree || 5;
+        suivreParcours(p.parcours.points, duree);
+        setTimeout(() => fondu.classList.add('actif'), (duree - 0.9) * 1000);
+        setTimeout(arrivee, duree * 1000 + 100);
+        return;
+      }
+      // on avance à travers la porte pendant que l'écran s'assombrit
+      allerA(p.traversee, null, 1.6);
+      setTimeout(() => fondu.classList.add('actif'), 700);
+      setTimeout(arrivee, 1500);
     }, MOUVEMENT_REDUIT ? 300 : 1700);
   }, 0.8);
 }
@@ -625,8 +667,11 @@ function boucle() {
     if (g.t >= 1) { etat.glisse = null; g.fin?.(); }
   }
 
-  camera.position.y = OEIL;
-  camera.rotation.set(etat.pitch, etat.yaw, 0);
+  if (etat.parcours) avancerParcours(dt);
+  else {
+    camera.position.y = OEIL;
+    camera.rotation.set(etat.pitch, etat.yaw, 0);
+  }
 
   salle.animer(t);
   salle.porte?.animer(dt);
