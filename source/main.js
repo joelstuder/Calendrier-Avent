@@ -965,8 +965,12 @@ function fermerLivre() {
     livreOuvert = false;
     horloge.getDelta();
     $('#hud').hidden = false;
-    // on se retourne vers la salle… ou, le jour d'une nouvelle salle, on passe la porte
-    if (cinematiquePorte && salle.porte) { cinematiquePorte = false; passerLaPorte(); }
+    // on se retourne vers la salle. Le premier jour d'une nouvelle salle, on démarre dans la précédente
+    // et c'est au visiteur de trouver la porte (choix de Joel : la case du jour se mérite). Une salle peut
+    // demander le passage automatique avec porte.passageAuto = true.
+    const auto = cinematiquePorte && salle.porte?.passageAuto;
+    cinematiquePorte = false;
+    if (auto) passerLaPorte();
     else allerA(salle.depart, null, 1.4);
     if (premiereFermeture) {
       premiereFermeture = false;
