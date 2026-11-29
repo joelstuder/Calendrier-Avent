@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Uncial+Antiqua&display=swap">
-<link rel="stylesheet" href="style.css?v=47e85e21">
+<link rel="stylesheet" href="style.css?v=418a806b">
 </head>
 <body>
 <canvas id="scene" aria-label="La salle de la Table ronde en 3D"></canvas>
@@ -29,21 +29,89 @@
   <div class="livre">
     <div class="page gauche">
       <p class="sur">Calendrier de l'Avent</p>
-      <h1 id="titreLivre">Kaamelott</h1>
+      <h1 id="titreLivre" aria-label="Kaamelott"><svg class="k-enlumine" viewBox="0 0 150 140" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="kOr" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fbeaa0"/><stop offset=".35" stop-color="#e0b24c"/><stop offset=".6" stop-color="#a8761f"/><stop offset=".8" stop-color="#e6c25e"/><stop offset="1" stop-color="#8a5e18"/>
+          </linearGradient>
+          <linearGradient id="kOrLettre" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#e3b347"/><stop offset=".7" stop-color="#b07d22"/><stop offset="1" stop-color="#f0cf6a"/>
+          </linearGradient>
+          <pattern id="kDiapre" width="11" height="11" patternUnits="userSpaceOnUse">
+            <rect width="11" height="11" fill="#1f3c8a"/>
+            <path d="M5.5 2.2v6.6M2.2 5.5h6.6" stroke="#6f8fd6" stroke-width=".7"/>
+            <circle cx="5.5" cy="5.5" r="1" fill="#f3ead2" opacity=".85"/>
+            <circle cx="0" cy="0" r=".7" fill="#f3ead2" opacity=".5"/><circle cx="11" cy="0" r=".7" fill="#f3ead2" opacity=".5"/>
+            <circle cx="0" cy="11" r=".7" fill="#f3ead2" opacity=".5"/><circle cx="11" cy="11" r=".7" fill="#f3ead2" opacity=".5"/>
+          </pattern>
+          <path id="kFeuille" d="M0 0c-3-2-6-6-4-9 1.5-2 3.5-1 4 .5.5-1.5 2.5-2.5 4-.5 2 3-1 7-4 9z"/>
+          <symbol id="kAngelot" viewBox="0 0 34 28" overflow="visible">
+            <path d="M14 13C9 5 2 4 1 8c2 0 3 1 3 2-2 0-3 2-2 3 1.5 0 2.5.5 2.5 1.5-1 .5-1.5 2-.5 2.5 3 1 7-.5 10-4z" fill="#fbf4e2" stroke="#b58a3a" stroke-width=".8"/>
+            <path d="M20 13c5-8 12-9 13-5-2 0-3 1-3 2 2 0 3 2 2 3-1.5 0-2.5.5-2.5 1.5 1 .5 1.5 2 .5 2.5-3 1-7-.5-10-4z" fill="#fbf4e2" stroke="#b58a3a" stroke-width=".8"/>
+            <path d="M4 10.5c2 .5 4 1.5 6 3M5 14.5c2 0 3.5.5 5 1.5M30 10.5c-2 .5-4 1.5-6 3M29 14.5c-2 0-3.5.5-5 1.5" stroke="#d7bf86" stroke-width=".6" fill="none"/>
+            <path d="M12.5 15c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5c0 4-1.5 7-4.5 7s-4.5-3-4.5-7z" fill="#f4cfa6" stroke="#9a6440" stroke-width=".7"/>
+            <path d="M12.6 19.5c1.5 1.4 7.3 1.4 8.8 0l-.4 2.4c-2 1.2-6 1.2-8 0z" fill="#b51f26"/>
+            <circle cx="17" cy="7" r="5.2" fill="#f6d4ad" stroke="#9a6440" stroke-width=".7"/>
+            <g fill="#e9bf55" stroke="#a8761f" stroke-width=".5"><circle cx="13.2" cy="4.2" r="1.9"/><circle cx="15.9" cy="2.6" r="2"/><circle cx="18.9" cy="2.6" r="2"/><circle cx="21.2" cy="4.6" r="1.8"/></g>
+            <circle cx="15.2" cy="7.4" r=".6" fill="#3b2410"/><circle cx="18.8" cy="7.4" r=".6" fill="#3b2410"/>
+            <circle cx="14.4" cy="9" r="1" fill="#ee9a8a" opacity=".7"/><circle cx="19.6" cy="9" r="1" fill="#ee9a8a" opacity=".7"/>
+            <path d="M16 9.6q1 .8 2 0" stroke="#9a4a3a" stroke-width=".55" fill="none" stroke-linecap="round"/>
+            <ellipse cx="17" cy="-.6" rx="4" ry="1.1" fill="none" stroke="#f2cf5a" stroke-width=".9"/>
+          </symbol>
+        </defs>
+        <!-- rinceaux qui s'échappent du cadre -->
+        <g fill="none" stroke="#8a5e18" stroke-width="1.6" stroke-linecap="round">
+          <path d="M36 110c-10 4-16 10-18 17-1.5 6 3 10 7.5 8 4-2 3.5-7.5 0-8"/>
+          <path d="M36 26c-9-3-17-1-21 5-3 5-.5 10 4 9.5 4-.5 4.5-5.5 1.5-6.5"/>
+          <path d="M28 113c-6-5-14-6-20-2"/>
+        </g>
+        <g stroke="#3b2410" stroke-width=".6">
+          <use href="#kFeuille" transform="translate(21 118) rotate(-60)" fill="#b51f26"/>
+          <use href="#kFeuille" transform="translate(16 130) rotate(-120) scale(.8)" fill="#2a4c9c"/>
+          <use href="#kFeuille" transform="translate(10 111) rotate(-95) scale(.85)" fill="url(#kOr)"/>
+          <use href="#kFeuille" transform="translate(26 25) rotate(-20) scale(.9)" fill="#2a4c9c"/>
+          <use href="#kFeuille" transform="translate(16 31) rotate(-150) scale(.75)" fill="#b51f26"/>
+          <use href="#kFeuille" transform="translate(30 31) rotate(70) scale(.7)" fill="url(#kOr)"/>
+        </g>
+        <circle cx="25" cy="127" r="1.8" fill="url(#kOr)" stroke="#3b2410" stroke-width=".5"/>
+        <circle cx="19" cy="34" r="1.6" fill="url(#kOr)" stroke="#3b2410" stroke-width=".5"/>
+        <!-- cadre doré et fond bleu diapré -->
+        <rect x="34" y="18" width="106" height="106" rx="3" fill="url(#kOr)" stroke="#3b2410" stroke-width="1.4"/>
+        <rect x="40" y="24" width="94" height="94" fill="#7a1418" stroke="#3b2410" stroke-width=".8"/>
+        <rect x="43" y="27" width="88" height="88" fill="url(#kDiapre)" stroke="#f3ead2" stroke-width=".8"/>
+        <g fill="#b51f26" stroke="#3b2410" stroke-width=".6">
+          <circle cx="37" cy="21" r="3.2"/><circle cx="137" cy="21" r="3.2"/><circle cx="37" cy="121" r="3.2"/><circle cx="137" cy="121" r="3.2"/>
+        </g>
+        <g fill="#f3ead2"><circle cx="37" cy="21" r="1"/><circle cx="137" cy="21" r="1"/><circle cx="37" cy="121" r="1"/><circle cx="137" cy="121" r="1"/></g>
+        <!-- la lettre -->
+        <text x="88" y="104" text-anchor="middle" font-family="'Uncial Antiqua', Georgia, serif" font-size="88" fill="url(#kOrLettre)" stroke="#3b2410" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">K</text>
+        <!-- et les angelots, évidemment -->
+        <use href="#kAngelot" x="114" y="1" width="30" height="25"/>
+        <use href="#kAngelot" x="2" y="54" width="25" height="21" transform="rotate(-12 14 64)"/>
+        <use href="#kAngelot" x="118" y="114" width="22" height="18" transform="rotate(10 129 123)"/>
+      </svg><span class="suite">aamelott</span></h1>
       <p class="annee">Décembre 2026</p>
-      <p class="lettrine">Oyez, oyez&nbsp;! Chaque jour jusqu'à Noël, une case s'ouvre au château, avec un épisode et une réplique culte.</p>
+      <svg class="orn" viewBox="0 0 200 14" aria-hidden="true" focusable="false"><path d="M4 7h74M122 7h74" stroke="#7a1418" stroke-width="1"/><path d="M100 1l6 6-6 6-6-6z" fill="#7a1418"/><circle cx="86" cy="7" r="2" fill="#d4a845"/><circle cx="114" cy="7" r="2" fill="#d4a845"/></svg>
+      <p class="lettrine">Oyez, oyez&nbsp;! Par ordre du roi, jusqu'à Noël, une case s'ouvre chaque jour au château. Dedans&nbsp;: un épisode entier et une réplique culte. Une par jour, pas deux. Celles de demain restent fermées, c'est pas la peine d'insister.</p>
+      <p class="chronique">Consigné par Père Blaise, qui a aussi fait les enluminures. Le roi trouve qu'il y a trop d'angelots. Le roi n'y connaît rien.</p>
       <p id="statut" class="statut"></p>
-      <p class="credit">Textures et objets 3D : Poly Haven (CC0)</p>
     </div>
     <div class="page droite">
       <h2>Mode d'emploi</h2>
-      <ul class="consignes">
-        <li>Glisse le doigt pour regarder autour de toi.</li>
-        <li>Touche le sol pour avancer.</li>
-        <li>Touche la case du jour, celle qui brille : les volets s'ouvrent et l'épisode démarre.</li>
-        <li>À la fin de l'épisode, la réplique culte t'attend, à écouter et à télécharger.</li>
-        <li>Pour relire ce livre, touche le pupitre.</li>
-      </ul>
+      <p class="sous">expliqué par le roi lui-même, pour ceux du fond</p>
+      <div class="dialogue">
+        <p><span class="qui">Arthur</span> Bon. Pour regarder autour de vous, vous glissez le doigt. À gauche, à droite. Voilà.</p>
+        <p><span class="qui">Perceval</span> Et pour avancer&nbsp;?</p>
+        <p><span class="qui">Arthur</span> Vous touchez le sol, là où vous voulez aller. Le sol, hein. Pas les chevaliers.</p>
+        <p><span class="qui">Karadoc</span> Et la case du jour, on la trouve comment&nbsp;?</p>
+        <p><span class="qui">Arthur</span> C'est celle qui brille. Vous la touchez, les volets s'ouvrent, l'épisode démarre.</p>
+        <p><span class="qui">Bohort</span> Et à la fin, il se passe quelque chose&nbsp;? Parce que moi, les surprises…</p>
+        <p><span class="qui">Arthur</span> La réplique culte vous attend&nbsp;: à écouter, à télécharger, à ressortir au repas de Noël.</p>
+        <p><span class="qui">Perceval</span> Et demain, c'est la même&nbsp;?</p>
+        <p><span class="qui">Arthur</span> Non&nbsp;! Demain, vous revenez&nbsp;: nouvelle case, nouvel épisode. Comme ça jusqu'à Noël.</p>
+        <p><span class="qui">Perceval</span> C'est pas faux.</p>
+        <p class="blaise"><span class="qui">Père Blaise</span> Et pour relire ce livre, on touche mon pupitre. Avec les doigts propres, si possible.</p>
+      </div>
       <button id="entrer" class="btn principal" disabled>Le château se prépare…</button>
     </div>
   </div>
@@ -67,7 +135,7 @@
     </button>
   </div>
 </div>
-<p id="aide" hidden>Glisse pour regarder · touche le sol pour avancer · touche une case</p>
+<p id="aide" hidden>Glissez pour regarder · touchez le sol pour avancer · touchez une case</p>
 <div id="apercu" hidden><label for="apJour">Aperçu, jour simulé</label> <select id="apJour"></select> <button id="apReset" class="lien">effacer les cases vues</button></div>
 <p id="toast" role="status" hidden></p>
 
