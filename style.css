@@ -33,9 +33,9 @@ h1{display:flex;align-items:flex-end;justify-content:center;margin:2px 0 0;font:
 h1 .suite{padding-bottom:.08em}
 .annee{margin:6px 0 8px;font-style:italic;font-size:20px}
 .orn{display:block;width:min(200px,70%);height:14px;margin:0 auto 14px}
-.lettrine{margin:0 0 12px;font-size:19px;line-height:1.45;text-align:left}
-.lettrine::first-letter{float:left;font:400 52px/0.9 "Uncial Antiqua",Georgia,serif;color:var(--rouge);margin:4px 8px 0 0}
-.chronique{margin:0 0 16px;font-style:italic;font-size:17px;line-height:1.4;text-align:left;color:#5a3a1c}
+.poeme{display:inline-block;margin:0 auto 18px;font-size:20px;line-height:1.5;text-align:left}
+.poeme .vers{display:block}
+.poeme .initiale{font:400 1.6em/0 "Uncial Antiqua",Georgia,serif;color:var(--rouge);margin-right:.04em}
 .statut{margin:0 0 4px;font-size:19px;font-weight:700}
 .page h2{margin:0;font:400 28px/1.1 "Uncial Antiqua",Georgia,serif;color:var(--rouge);text-align:center}
 .sous{margin:2px 0 12px;font-style:italic;font-size:16.5px;text-align:center;color:#5a3a1c}
@@ -54,8 +54,7 @@ h1 .suite{padding-bottom:.08em}
   .livre{grid-template-columns:1fr;padding:8px}
   .page.gauche{border-radius:3px 3px 0 0;box-shadow:inset 0 -14px 20px -12px rgba(90,60,20,.45);padding-bottom:16px}
   .page.droite{border-radius:0 0 3px 3px;box-shadow:inset 0 14px 20px -12px rgba(90,60,20,.45);transform-origin:center top}
-  .lettrine{font-size:17px;margin-bottom:8px}
-  .chronique{font-size:15.5px;margin-bottom:10px}
+  .poeme{font-size:17px;margin-bottom:12px}
   .dialogue{font-size:16px;margin-bottom:14px}
   .dialogue p{margin-bottom:3px}
   .page::before{inset:6px}
