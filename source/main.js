@@ -10,12 +10,14 @@ import { chargerGif } from './gif.js';
 import { chargerRessources } from './chargement.js';
 import * as tableRonde from './salles/tableRonde.js';
 import * as salleAManger from './salles/salleAManger.js';
+import * as chambreDuRoi from './salles/chambreDuRoi.js';
 
 const D = window.CALENDRIER || { annee: 2026, salles: [], cases: [], decor: [] };
 // Une entrée par salle modélisée. Les salles suivantes s'ajoutent ici, semaine après semaine.
 const CONSTRUCTEURS = {
   'table-ronde': { construire: tableRonde.construireTableRonde, ressources: tableRonde.ressources },
-  'salle-a-manger': { construire: salleAManger.construireSalleAManger, ressources: salleAManger.ressources }
+  'salle-a-manger': { construire: salleAManger.construireSalleAManger, ressources: salleAManger.ressources },
+  'chambre-du-roi': { construire: chambreDuRoi.construireChambreDuRoi, ressources: chambreDuRoi.ressources }
 };
 
 const $ = (s) => document.querySelector(s);
@@ -294,7 +296,7 @@ async function chargerSalle(id, progres) {
   const def = CONSTRUCTEURS[id];
   const res = await chargerRessources(def.ressources, progres);
   if (salle) { scene.remove(salle.groupe); liberer(salle.groupe); gifs.clear(); }
-  salle = def.construire({ decor: D.decor || [], res });
+  salle = def.construire({ decor: D.decor || [], res, moteur });
   salle.id = id;
   // les portes mènent aux salles voisines dans l'ordre de calendrier.js (et s'ouvrent à leur premier jour)
   const suivante = salleVoisine(id, 1), precedente = salleVoisine(id, -1);
@@ -451,6 +453,7 @@ function toucher(x, y) {
   else if (a?.type === 'porte') toucherPorte();
   else if (a?.type === 'retour') passerLaPorte(-1);
   else if (a?.type === 'livre') allerVersLivre();
+  else if (a?.type === 'objet') a.toucher?.(h);
   else if (h.object.userData.sol) { etat.glisse = null; etat.cible = resoudre(h.point.x, h.point.z); }
 }
 
@@ -559,7 +562,7 @@ function passerLaPorte(sens = 1) {
       allerA(p.traversee, null, 1.6);
       setTimeout(() => fondu.classList.add('actif'), 700);
       setTimeout(arrivee, 1500);
-    }, MOUVEMENT_REDUIT ? 300 : 1700);
+    }, MOUVEMENT_REDUIT ? 300 : p.delaiOuverture ?? 1700);
   }, 0.8);
 }
 
@@ -608,8 +611,8 @@ canvas.addEventListener('pointercancel', () => { ptr = null; });
 
 const touches = new Set();
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (modaleOuverte) fermerModale(); else $('#grille').hidden = true; return; }
-  if (modaleOuverte || livreOuvert || sequenceEnCours || e.target.closest?.('input, textarea, select')) return;
+  if (e.key === 'Escape') { if (modaleOuverte) fermerModale(); else if (lectureOuverte) fermerLecture(); else $('#grille').hidden = true; return; }
+  if (modaleOuverte || livreOuvert || lectureOuverte || sequenceEnCours || e.target.closest?.('input, textarea, select')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'z', 'q'].includes(e.key)) {
     touches.add(e.key); etat.cible = null; etat.glisse = null; e.preventDefault();
   }
@@ -873,6 +876,36 @@ $('#modale .fermer').addEventListener('click', fermerModale);
 $('#mPasser').addEventListener('click', () => reveler());
 $('#mFini').addEventListener('click', () => reveler());
 $('#mRevoir').addEventListener('click', revoir);
+
+// ── Lecture d'un objet de la salle (parchemin, grimoire…) : une page qui s'affiche par-dessus la scène ──
+// contenu : HTML écrit dans le code d'une salle (jamais du texte venu d'ailleurs)
+let lectureOuverte = false;
+function lire(contenu, { bouton = 'Reposer' } = {}) {
+  $('#lContenu').innerHTML = contenu;
+  $('#lFermer').textContent = bouton;
+  $('#lecture').hidden = false;
+  lectureOuverte = true;
+  $('#lFermer').focus({ preventScroll: true });
+}
+function fermerLecture() {
+  $('#lecture').hidden = true;
+  lectureOuverte = false;
+  horloge.getDelta();
+}
+$('#lFermer').addEventListener('click', fermerLecture);
+$('#lecture').addEventListener('click', (e) => { if (e.target.id === 'lecture') fermerLecture(); });
+
+// Ce que le moteur met à disposition des salles (objets à toucher, énigmes…)
+const moteur = {
+  get jour() { return jourDuCalendrier(); },
+  estOuverte,
+  toast,
+  allerA: (arret, fin) => { if (!sequenceEnCours) allerA(arret, fin); },
+  passer: () => passerLaPorte(1),
+  lire,
+  // vrai quand le visiteur ne regarde pas la salle (livre, épisode ou page ouverts)
+  occupe: () => livreOuvert || modaleOuverte || lectureOuverte
+};
 
 // ── Vue simple : grille des 24 cases ──
 function majGrille() {

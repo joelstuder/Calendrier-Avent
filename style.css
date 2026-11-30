@@ -127,5 +127,17 @@ blockquote{margin:6px auto 4px;max-width:620px;font:italic 500 clamp(24px,5.4vw,
 #apercu select{min-height:36px;font:inherit;font-size:16px;border-radius:4px;border:0;padding:2px 6px;margin:4px 2px}
 #apercu{padding:2px 4px 2px 12px}
 
-@media (prefers-reduced-motion:reduce){#livre,.livre,.page.droite,#fondu,#aide,#ouverture{transition:none}#mRevel{animation:none}}
+/* Lecture d'un objet de la salle (le parchemin de la table de chevet…) */
+#lecture{position:fixed;inset:0;z-index:25;display:grid;place-items:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:rgba(0,0,0,.62);animation:apparait .45s ease-out}
+.lecture{width:min(520px,100%);padding:26px clamp(18px,4vw,36px) 18px;text-align:left;transform:rotate(-.6deg)}
+.lecture h3{margin:0 0 4px;font:400 clamp(26px,6vw,32px)/1.1 "Uncial Antiqua",Georgia,serif;color:var(--rouge);text-align:center}
+.lecture .de{margin:0 0 14px;font-style:italic;text-align:center;color:#5a3a1c}
+.lecture ul{margin:0 0 16px;padding:0;list-style:none;font:italic 500 clamp(19px,4.6vw,23px)/1.3 "Cormorant Garamond",Georgia,serif}
+.lecture li{position:relative;margin:0 0 9px;padding-left:1.1em}
+.lecture li::before{content:'·';position:absolute;left:.2em;color:var(--rouge);font-weight:700}
+.lecture del{text-decoration-color:rgba(59,36,16,.75);text-decoration-thickness:2px}
+.lecture .ajout{color:#4a1a10;font-weight:700}
+.lecture .note{display:block;margin-top:1px;font-size:.82em;color:#6a4a2a}
+.lecture .btn{display:flex;margin:0 auto;background:var(--encre)}
+@media (prefers-reduced-motion:reduce){#livre,.livre,.page.droite,#fondu,#aide,#ouverture{transition:none}#mRevel,#lecture{animation:none}}
 @media (max-width:600px){.outils .btn span{display:none}.outils .btn{width:44px;padding:0}}

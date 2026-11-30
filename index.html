@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Uncial+Antiqua&display=swap">
-<link rel="stylesheet" href="style.css?v=a2c88b62">
+<link rel="stylesheet" href="style.css?v=2543c5eb">
 </head>
 <body>
 <canvas id="scene" aria-label="La salle de la Table ronde en 3D"></canvas>
@@ -139,6 +139,14 @@
 <div id="apercu" hidden><label for="apJour">Aperçu, jour simulé</label> <select id="apJour"></select> <button id="apReset" class="lien">effacer les cases vues</button></div>
 <p id="toast" role="status" hidden></p>
 
+<!-- Un objet de la salle qu'on lit (parchemin…) -->
+<section id="lecture" hidden role="dialog" aria-modal="true" aria-label="Lecture">
+  <div class="parchemin lecture">
+    <div id="lContenu"></div>
+    <button id="lFermer" class="btn">Reposer</button>
+  </div>
+</section>
+
 <!-- Vue simple -->
 <section id="grille" hidden>
   <div class="grille-tete">
@@ -178,6 +186,6 @@
 </div>
 
 <script src="calendrier.js?v=a3164875"></script>
-<script type="module" src="js/app.js?v=748c871e"></script>
+<script type="module" src="js/app.js?v=1c40cad5"></script>
 </body>
 </html>
