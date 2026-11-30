@@ -19,6 +19,12 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--clair);font:17
 .btn.petit{min-height:44px;padding:8px 12px;font-size:16px}
 .lien{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px;padding:0 6px}
 
+/* Arrivée directe dans une salle, sans le livre */
+#arrivee{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;background:#0e0905;color:var(--clair);text-align:center;transition:opacity 1.2s}
+#arrivee[hidden]{display:none}
+#arrivee.parti{opacity:0;pointer-events:none}
+#arrivee .sur{margin:0;font:28px "Uncial Antiqua",Georgia,serif;color:var(--or)}
+#arrivee p{margin:0;font-size:19px}
 /* Accueil : le livre ouvert */
 #livre{position:fixed;inset:0;z-index:20;display:flex;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,rgba(14,9,5,.35),rgba(14,9,5,.8));perspective:1800px;transition:opacity .55s}
 .livre{margin:auto;display:grid;grid-template-columns:1fr 1fr;width:min(980px,100%);border-radius:6px;padding:12px;background:#5a1012;box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 0 0 3px #3a0a0c;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.6,0,.3,1),opacity .55s}
@@ -139,5 +145,5 @@ blockquote{margin:6px auto 4px;max-width:620px;font:italic 500 clamp(24px,5.4vw,
 .lecture .ajout{color:#4a1a10;font-weight:700}
 .lecture .note{display:block;margin-top:1px;font-size:.82em;color:#6a4a2a}
 .lecture .btn{display:flex;margin:0 auto;background:var(--encre)}
-@media (prefers-reduced-motion:reduce){#livre,.livre,.page.droite,#fondu,#aide,#ouverture{transition:none}#mRevel,#lecture{animation:none}}
+@media (prefers-reduced-motion:reduce){#arrivee,#livre,.livre,.page.droite,#fondu,#aide,#ouverture{transition:none}#mRevel,#lecture{animation:none}}
 @media (max-width:600px){.outils .btn span{display:none}.outils .btn{width:44px;padding:0}}

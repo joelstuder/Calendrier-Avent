@@ -37,11 +37,22 @@ if (APERCU) {
   try { jourSimule = +localStorage.getItem(CLE_APERCU) || 1; } catch { jourSimule = 1; }
 }
 const dateCase = (j) => new Date(D.annee, 11, j);
+// Date du jour à l'heure suisse, quel que soit le fuseau de l'appareil (famille à l'étranger comprise) :
+// le jour change à minuit, heure de Suisse.
+function dateSuisse() {
+  try {
+    const p = {};
+    for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date())) p[x.type] = +x.value;
+    if (p.year && p.month && p.day) return { a: p.year, m: p.month, j: p.day };
+  } catch { /* Intl indisponible : heure de l'appareil */ }
+  const n = new Date();
+  return { a: n.getFullYear(), m: n.getMonth() + 1, j: n.getDate() };
+}
 function jourDuCalendrier() {
   if (jourSimule) return jourSimule;
-  const n = new Date();
-  if (n < dateCase(1)) return +D.avantPremiere || 0; // avant-première : case(s) déjà ouverte(s) avant décembre
-  if (n.getFullYear() === D.annee && n.getMonth() === 11) return Math.min(n.getDate(), 25);
+  const { a, m, j } = dateSuisse();
+  if (a < D.annee || (a === D.annee && m < 12)) return +D.avantPremiere || 0; // avant-première : case(s) déjà ouverte(s) avant décembre
+  if (a === D.annee && m === 12) return Math.min(j, 25);
   return 25;
 }
 // une case s'ouvre à sa date…
@@ -89,7 +100,7 @@ let audioCtx = null, sonActif = true, sourcesCourantes = [];
 const tampons = new Map();
 const dejaJoue = new Set();
 function initAudio() {
-  if (audioCtx) return;
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return; }
   try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch { audioCtx = null; }
 }
 async function tampon(url) {
@@ -777,7 +788,7 @@ function ouvrirModale(j, rect) {
     $('#mRevel').hidden = true;
     $('#mFini').hidden = true;
     $('#mPasser').hidden = false;
-    $('#mPasser').textContent = vus.has(j) ? 'Voir les répliques' : 'Passer directement à la réplique';
+    $('#mPasser').textContent = vus.has(j) && j < jourDuCalendrier() ? 'Voir les répliques' : 'Passer directement à la réplique';
     const zone = $('#mLecteur');
     zone.innerHTML = '<div id="yt"></div>';
     const id = idYoutube(d.youtube);
@@ -937,7 +948,8 @@ const moteur = {
 function majGrille() {
   const auj = jourDuCalendrier();
   const caseHtml = (j) => {
-    const o = estOuverte(j), v = vus.has(j);
+    // la case du jour reste « à ouvrir » toute la journée, même si on l'a déjà regardée
+    const o = estOuverte(j), v = vus.has(j) && j < auj;
     const cls = !o ? 'fermee' : v ? 'vue' : 'ouverte';
     const lib = !o ? `le ${j} déc.` : v ? 'vue' : 'à ouvrir';
     return `<button class="case ${cls}${j === auj ? ' aujourdhui' : ''}" data-jour="${j}"><span class="num">${j}</span><span class="etat">${lib}</span></button>`;
@@ -1074,6 +1086,24 @@ async function demarrer() {
   $('#statut').textContent = statut();
   preparerApercu();
   const bouton = $('#entrer');
+
+  // Salle de départ : décidée par la date seule (heure suisse), pareil pour tout le monde
+  // et à chaque connexion de la journée (rien ne dépend de ce qu'on a déjà fait sur l'appareil).
+  // - le premier jour d'une salle (ex. le 8), on démarre dans la précédente et il faut passer la porte soi-même ;
+  // - les jours suivants (ex. le 9, le 10), on apparaît directement dans la nouvelle salle.
+  // Le livre de Père Blaise ne s'ouvre au démarrage que dans la première salle (la Table ronde).
+  const ordre = D.salles.map((x) => x.id).filter((id) => CONSTRUCTEURS[id]);
+  let depart = ordre[0] || Object.keys(CONSTRUCTEURS)[0];
+  let premierJourDepart = 0;
+  for (const s of D.salles) if (CONSTRUCTEURS[s.id] && estOuverte(s.jours[0])) { depart = s.id; premierJourDepart = s.jours[0]; }
+  const i = ordre.indexOf(depart);
+  if (i > 0 && jourDuCalendrier() === premierJourDepart) { cinematiquePorte = true; depart = ordre[i - 1]; }
+  const avecLivre = !renderer || depart === ordre[0];
+  if (!avecLivre) {
+    $('#livre').hidden = true;
+    $('#arrivee').hidden = false;
+  }
+
   // les textures écrivent avec les polices médiévales : on les attend (au plus 3 s)
   try {
     await Promise.race([
@@ -1093,23 +1123,52 @@ async function demarrer() {
   scene.environment = environnementChaud();
   scene.environmentIntensity = 0.3;
 
-  // salle de départ : la plus récente déjà ouverte. Si on ne l'a encore jamais visitée,
-  // on démarre dans la précédente pour vivre le passage de la porte.
-  const ordre = D.salles.map((x) => x.id).filter((id) => CONSTRUCTEURS[id]);
-  let depart = ordre[0] || Object.keys(CONSTRUCTEURS)[0];
-  for (const s of D.salles) if (CONSTRUCTEURS[s.id] && estOuverte(s.jours[0])) depart = s.id;
-  let dejaVue = false;
-  try { dejaVue = !!localStorage.getItem(CLE_SALLE + depart); } catch { dejaVue = true; }
-  const i = ordre.indexOf(depart);
-  if (i > 0 && !dejaVue) { cinematiquePorte = true; depart = ordre[i - 1]; }
-  await chargerSalle(depart, (k) => { bouton.textContent = `Le château se prépare… ${Math.round(k * 100)} %`; });
-  if (salle.vueLivre) vueLivre();
+  const progression = (k) => {
+    const t = `Le château se prépare… ${Math.round(k * 100)} %`;
+    if (avecLivre) bouton.textContent = t; else $('#arriveeTexte').textContent = t;
+  };
+  await chargerSalle(depart, progression);
+  bouton.addEventListener('click', fermerLivre);
+
+  if (avecLivre) {
+    if (salle.vueLivre) vueLivre();
+    rendre();
+    renderer.setAnimationLoop(boucle);
+    bouton.disabled = false;
+    bouton.textContent = 'Fermer le livre';
+    return;
+  }
+
+  // Sans le livre : on apparaît directement dans la salle (au point de départ de la salle).
+  livreOuvert = false;
+  premiereFermeture = false;
+  bouton.disabled = false;
+  bouton.textContent = 'Fermer le livre'; // si l'on retourne au pupitre de la Table ronde
   rendre();
   renderer.setAnimationLoop(boucle);
-
-  bouton.disabled = false;
-  bouton.textContent = 'Fermer le livre';
-  bouton.addEventListener('click', fermerLivre);
+  horloge.getDelta();
+  $('#hud').hidden = false;
+  const a = $('#arrivee');
+  a.classList.add('parti');
+  setTimeout(() => { a.hidden = true; }, MOUVEMENT_REDUIT ? 50 : 1300);
+  setTimeout(() => toast(statut()), MOUVEMENT_REDUIT ? 100 : 900);
+  if (cinematiquePorte && salle.porte?.passageAuto) passerLaPorte();
+  cinematiquePorte = false;
 }
+
+// Le son ne peut démarrer qu'après un geste : sans le livre (et son bouton), le premier toucher suffit.
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, initAudio, { passive: true });
+
+// Le jour change à minuit (heure suisse) : si la page est restée ouverte (onglet de l'iPad, appli
+// sur l'écran d'accueil), on recharge pour repartir du nouveau jour, sans couper un épisode en cours.
+const jourAuChargement = jourDuCalendrier();
+function verifierChangementDeJour() {
+  if (APERCU || document.hidden) return;
+  if (jourDuCalendrier() !== jourAuChargement && !modaleOuverte && !lectureOuverte) location.reload();
+}
+document.addEventListener('visibilitychange', verifierChangementDeJour);
+addEventListener('pageshow', verifierChangementDeJour);
+addEventListener('focus', verifierChangementDeJour);
+setInterval(verifierChangementDeJour, 30000);
 
 demarrer();
