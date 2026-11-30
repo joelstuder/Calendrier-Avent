@@ -5,27 +5,30 @@
 // Le roi et la reine (personnages originaux, en tenue de nuit simple) sont au lit : il lit un parchemin,
 // elle boude, bras croisés. Cheminée au mur ouest, fenêtre et clair de lune au mur est, armoire, coffre,
 // tapis, et dans le coin sud-ouest une statue du Discobole (clin d'œil à l'épisode « Le Discobole »).
+// Pièce assez petite (8 m × 7 m) : le lit est d'abord au milieu du mur nord, et une fois poussé il se retrouve
+// contre le mur est, juste sous la fenêtre (comme dans « L'Abstinent », où la reine est ravie d'être à côté de la fenêtre).
 //
 // On arrive par le haut de l'escalier en colimaçon (porte du mur sud, côté est).
 // Passage secret vers la salle du trône (clin d'œil à « L'Abstinent », où Arthur déplace le lit) :
 // derrière la tête de lit, une petite porte basse dans le mur nord. À partir du jour de la salle du trône,
-// toucher le lit le fait glisser vers l'est (roi et reine dedans), la porte s'ouvre et un escalier secret descend.
-// Avant ce jour, le lit ne bouge pas. Indices le jour venu, de plus en plus clairs tant que personne n'a trouvé :
-//   - tout de suite : le côté du lit luit doucement, des traces de frottement au sol, les flammes de la table
-//     de chevet penchent vers la tête de lit (courant d'air) ;
-//   - après ~1 min 15 passée dans la chambre (cumulée, même si on va chercher ailleurs et qu'on revient) :
-//     le parchemin de la table de chevet luit à son tour (la liste du roi, qui finit par « Le lit. ») ;
-//   - après ~2 min 30 : le lit grince et tremble de temps en temps, un peu de poussière tombe du mur.
+// toucher le lit le fait glisser vers l'est jusque sous la fenêtre (roi et reine dedans), la porte s'ouvre et un
+// escalier secret descend. Avant ce jour, le lit ne bouge pas. Indices le jour venu, tant que personne n'a trouvé
+// (le temps compté est celui passé dans tout le château ce jour-là, hors livre et épisodes) :
+//   - tout de suite : le côté du lit luit très légèrement, des traces de frottement au sol, et la liste du roi
+//     (table de chevet) a une ligne de plus : déplacer le lit ;
+//   - après 1 min 15 : la liste luit à son tour ;
+//   - après 2 min 30 : le lit grince et tremble de temps en temps, un peu de poussière tombe du mur.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, passage as texPassage } from '../textures.js';
 import { creerConvive } from './convives.js';
 import { creerCase, creerPorte, creerParchemin, creerFlamme, creerBraises, creerPoussiere, vaciller, MATERIAUX } from '../elements.js';
 
-const L = 5.5, P = 4.5, H = 4.7;          // demi-largeur (x), demi-profondeur (z), hauteur
+const L = 4.0, P = 3.5, H = 4.3;          // demi-largeur (x), demi-profondeur (z), hauteur
 const OEIL = 1.65;
-const XL = -0.8;                           // axe du lit (et de la porte secrète derrière lui)
-const GLISSE = 2.3;                        // de combien le lit glisse vers l'est
+const XL = 0.87;                           // axe du lit (et de la porte secrète derrière lui)
+const GLISSE = 1.95;                       // de combien le lit glisse vers l'est (il finit contre le mur, sous la fenêtre)
+const Z_FENETRE = -2.3;                    // fenêtre du mur est, au-dessus du lit une fois poussé
 
 // ── La liste du roi, posée sur la table de chevet (à modifier librement) ──
 // barre : ligne rayée ; note : petite précision en dessous ; dernière ligne : n'apparaît que le jour du passage secret.
@@ -35,9 +38,8 @@ const LISTE = [
   { texte: 'Trouver une excuse pour la tarte aux myrtilles de Séli.' },
   { texte: 'Rappeler à Karadoc qu\'il n\'y a rien à manger à la Table ronde.' }
 ];
-const LIGNE_DU_LIT = { texte: 'Le lit.', note: 'Elle insiste.' };
-const SEUILS = { parchemin: 75, grincement: 150 };            // secondes passées dans la chambre ce jour-là
-const CLE_INDICE = 'kaamelott-avent-chambre-indice';
+const LIGNE_DU_LIT = { texte: 'Déplacer le lit avant de partir en campagne.' };
+const SEUILS = { parchemin: 75, grincement: 150 };            // secondes passées dans le château ce jour-là
 const CLE_TROUVE = 'kaamelott-avent-chambre-passage-trouve';
 
 export const ressources = { textures: ['mur', 'sol', 'bois', 'bois-sombre'] };
@@ -206,23 +208,23 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   add(new THREE.HemisphereLight(0xa9b4cc, 0x1a1512, 0.5));
   // lumière de plateau, douce, sur le lit (comme les plans fixes de la série)
   const plafonnier = add(new THREE.SpotLight(0xffe6cc, 34, 12, 0.72, 0.95, 1.2));
-  plafonnier.position.set(0.6, H - 0.15, 0.4);
+  plafonnier.position.set(XL - 0.6, H - 0.15, 0.3);
   plafonnier.target.position.set(XL + 0.6, 0.7, -P + 1.2); add(plafonnier.target);
   plafonnier.castShadow = true;
   plafonnier.shadow.mapSize.set(1024, 1024);
   plafonnier.shadow.bias = -0.0004; plafonnier.shadow.normalBias = 0.02;
   plafonnier.shadow.camera.near = 1; plafonnier.shadow.camera.far = 12;
   const feu = add(new THREE.PointLight(0xff9448, 30, 12, 1.5));
-  feu.position.set(-L + 0.75, 0.85, 0.3);
+  feu.position.set(-L + 0.75, 0.85, 0.0);
   feu.castShadow = true;
   feu.shadow.mapSize.set(512, 512);
   feu.shadow.bias = -0.002; feu.shadow.normalBias = 0.03;
   feu.shadow.camera.near = 0.3; feu.shadow.camera.far = 12;
   const chevet = add(new THREE.PointLight(0xffb066, 6.5, 5.5, 1.6));
-  chevet.position.set(-2.25, 1.25, -3.65);
-  const lune = add(new THREE.SpotLight(0x9fb4e8, 22, 10, 0.5, 0.8, 1.4));
-  lune.position.set(L - 0.2, 3.3, -1.2);
-  lune.target.position.set(2.2, 0, -0.2); add(lune.target);
+  chevet.position.set(XL - 1.45, 1.25, -P + 0.85);
+  const lune = add(new THREE.SpotLight(0x9fb4e8, 20, 9, 0.55, 0.8, 1.4));
+  lune.position.set(L - 0.2, 3.2, Z_FENETRE);
+  lune.target.position.set(L - 1.9, 0, Z_FENETRE + 1.3); add(lune.target);
   const appliques = [];
 
   const bougie = (x, y, z, h = 0.22, parent = groupe, r = 0.035) => {
@@ -339,7 +341,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   lit.traverse((o) => { if (o.isMesh) o.userData.action = toucherLit; });
 
   // ── Table de chevet (côté du roi) : nappe rouge, chandelier, couronne, la liste du roi, plume et encrier ──
-  const tc = new THREE.Group(); tc.position.set(-2.32, 0, -3.72); add(tc);
+  const tc = new THREE.Group(); tc.position.set(XL - 1.5, 0, -P + 0.78); add(tc);
   const yTc = 0.68;
   boite(0.56, 0.04, 0.5, matChene, 0, yTc, 0, 0, tc);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) boite(0.05, yTc, 0.05, matChene, sx * 0.23, yTc / 2, sz * 0.2, 0, tc);
@@ -348,7 +350,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   for (const [w, d, x, z, ry] of [[0.62, 0.012, 0, 0.28, 0], [0.62, 0.012, 0, -0.28, 0], [0.56, 0.012, 0.31, 0, Math.PI / 2], [0.56, 0.012, -0.31, 0, Math.PI / 2]]) {
     const n = boite(w, 0.3, d, matNappe, x, yTc - 0.12, z, ry, tc); n.rotation.y = ry;
   }
-  // chandelier de fer à deux bougies (flammes en relief : elles pencheront vers la tête de lit)
+  // chandelier de fer à deux bougies
   const flammesChevet = [];
   {
     const x = -0.12, z = -0.08, y = yTc + 0.035;
@@ -403,11 +405,11 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
     const l = add(new THREE.PointLight(0xffcf98, 7, portee, 1.5));
     l.position.set(x + Math.sin(ry) * 0.55, y + 0.4, z + Math.cos(ry) * 0.55); appliques.push(l);
   };
-  applique(1.35, 2.75, -P, 0, 5.5);
-  applique(L, 2.5, 1.0, -Math.PI / 2, 5);
+  applique(-1.35, 2.6, -P, 0, 5);
+  applique(L, 2.5, -0.4, -Math.PI / 2, 5);
 
   // ── Cheminée (mur ouest) ──
-  const ch = new THREE.Group(); ch.position.set(-L, 0, 0.3); ch.rotation.y = Math.PI / 2; add(ch);
+  const ch = new THREE.Group(); ch.position.set(-L, 0, 0.0); ch.rotation.y = Math.PI / 2; add(ch);
   const matJambage = pierre(0.2, 0.6, 0xb5ada1);
   for (const sx of [-1, 1]) {
     boite(0.42, 1.7, 0.7, matJambage, sx * 1.1, 0.85, 0.35, 0, ch);
@@ -436,7 +438,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
 
   // ── Fenêtre et clair de lune (mur est) ──
   {
-    const w = 0.85, h = 1.8, y0 = 1.45, z = -1.2;
+    const w = 0.92, h = 1.7, y0 = 1.45, z = Z_FENETRE;
     const forme = new THREE.Shape();
     forme.moveTo(-w / 2, 0); forme.lineTo(w / 2, 0); forme.lineTo(w / 2, h); forme.absarc(0, h, w / 2, 0, Math.PI, false); forme.closePath();
     const geo = new THREE.ShapeGeometry(forme, 16);
@@ -453,7 +455,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
 
   // ── Armoire (mur sud), coffre (mur est), tapis ──
   {
-    const a = new THREE.Group(); a.position.set(-2.3, 0, P - 0.3); a.rotation.y = Math.PI; add(a);
+    const a = new THREE.Group(); a.position.set(-1.7, 0, P - 0.3); a.rotation.y = Math.PI; add(a);
     boite(1.35, 2.1, 0.55, matChene, 0, 1.15, 0, 0, a);
     boite(1.45, 0.1, 0.62, matChene, 0, 2.25, 0, 0, a);
     boite(1.45, 0.1, 0.6, matChene, 0, 0.05, 0, 0, a);
@@ -465,7 +467,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
     }
   }
   {
-    const c = new THREE.Group(); c.position.set(L - 0.38, 0, 2.5); c.rotation.y = -Math.PI / 2; add(c);
+    const c = new THREE.Group(); c.position.set(L - 0.38, 0, 2.45); c.rotation.y = -Math.PI / 2; add(c);
     boite(1.15, 0.5, 0.55, matChene, 0, 0.3, 0, 0, c);
     const couv = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.17, 16, 1, false, -Math.PI / 2, Math.PI), matChene);
     couv.rotation.z = Math.PI / 2; couv.scale.set(1, 1, 0.98); couv.position.set(0, 0.55, 0); c.add(couv);
@@ -478,7 +480,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   }
   {
     const t = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.9), new THREE.MeshStandardMaterial({ map: texTapis(), roughness: 1 }));
-    t.rotation.x = -Math.PI / 2; t.position.set(XL + 0.3, 0.006, -1.05); add(t);
+    t.rotation.x = -Math.PI / 2; t.position.set(XL - 0.25, 0.006, -0.12); add(t);
     t.userData.sol = true;
   }
   // traces de frottement au sol, le long du mur, du côté où le lit glisse (visibles le jour du passage)
@@ -490,7 +492,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   // ── Le Discobole (coin sud-ouest), sur son socle de pierre ──
   {
     const statue = creerDiscobole();
-    const g = new THREE.Group(); g.position.set(-4.5, 0, 3.35); g.rotation.y = 2.25; add(g);
+    const g = new THREE.Group(); g.position.set(-3.22, 0, 2.62); g.rotation.y = 2.25; add(g);
     const matSocle = pierre(0.22, 0.22, 0xb9b2a6, 0.8);
     boite(0.9, 0.12, 0.62, matSocle, 0, 0.06, 0, 0, g);
     boite(0.78, 0.62, 0.5, matSocle, 0, 0.43, 0, 0, g);
@@ -500,14 +502,14 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
 
   // ── Les trois cases ──
   const cases = {};
-  for (const [jour, x, z, ry] of [[11, 3.65, -P, 0], [12, -L, -2.55, Math.PI / 2], [13, 0.95, P, Math.PI]]) {
+  for (const [jour, x, z, ry] of [[11, -2.6, -P, 0], [12, 0.35, P, Math.PI], [13, L, 0.85, -Math.PI / 2]]) {
     const c = creerCase(jour, x, z, ry);
     add(c.groupe);
     cases[jour] = c;
   }
 
   // ── Porte de l'escalier (retour vers la salle à manger), mur sud côté est ──
-  const porteRetour = creerPorte(3.7, P, Math.PI, '', 'retour');
+  const porteRetour = creerPorte(2.6, P, Math.PI, '', 'retour');
   add(porteRetour.groupe);
 
   // ── Passage secret : petite porte derrière la tête de lit, puis escalier qui descend vers la salle du trône ──
@@ -525,9 +527,9 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
     // repère pour le moteur (retour depuis la salle du trône sans animation) : devant le lit, regard vers la salle
     groupe: (() => { const m = new THREE.Group(); m.position.set(XL, 0, -P + 1.4); return m; })(),
     ouverture: 0, cible: 0, _cible: 0, _depart: 0, _t0: 0,
-    arret: { x: XL - 0.2, z: 0.35, yaw: -0.04, pitch: -0.07 },
+    arret: { x: XL - 0.3, z: 0.55, yaw: -0.05, pitch: -0.07 },
     traversee: { x: XL, z: -P - 0.8, yaw: 0, pitch: 0 },
-    parcours: { points: passage.points(XL - 0.2, 0.35), duree: 8 },
+    parcours: { points: passage.points(XL - 0.3, 0.55), duree: 8 },
     delaiOuverture: 2900,                       // le lit glisse, puis la petite porte s'ouvre, puis on y va
     // réglé sur l'horloge réelle (et non sur les images) : le moteur lance la descente au bout de delaiOuverture,
     // même sur un appareil lent le lit doit avoir fini de glisser à ce moment-là
@@ -542,8 +544,8 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   const pos01 = (v) => Math.max(0, Math.min(1, v));
 
   // ── Énigme : état du jour, indices, toucher ──
-  let trouve = false, cumul = 0, dernierEnregistrement = 0;
-  try { trouve = !!localStorage.getItem(CLE_TROUVE); cumul = +localStorage.getItem(CLE_INDICE) || 0; } catch { /* stockage indisponible */ }
+  let trouve = false;
+  try { trouve = !!localStorage.getItem(CLE_TROUVE); } catch { /* stockage indisponible */ }
   const passageOuvert = () => !!porte.jour && moteur?.estOuverte(porte.jour);
   let secousse = 0, prochaineSecousse = 4;
 
@@ -560,7 +562,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
       const t = l.barre ? `<del>${esc(l.texte)}</del>` : esc(l.texte);
       return `<li${l.ajout ? ' class="ajout"' : ''}>${t}${l.note ? `<span class="note">${esc(l.note)}</span>` : ''}</li>`;
     }).join('')}</ul>`;
-    moteur?.allerA({ x: -2.0, z: -2.35, yaw: 0.15, pitch: -0.62 }, () => moteur.lire(html, { bouton: 'Reposer le parchemin' }));
+    moteur?.allerA({ x: tc.position.x + 0.3, z: tc.position.z + 1.35, yaw: 0.15, pitch: -0.62 }, () => moteur.lire(html, { bouton: 'Reposer le parchemin' }));
   }
 
   // poussière qui tombe du haut du mur, derrière la tête de lit, quand le lit tremble
@@ -574,7 +576,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   };
 
   // ── Parchemins de décor ──
-  const emplacements = [[L, 1.9, -3.2, -Math.PI / 2]];
+  const emplacements = [[-L, 1.9, -2.3, Math.PI / 2]];
   decor.slice(0, emplacements.length).forEach((d, i) => {
     const [x, y, z, ry] = emplacements[i];
     add(creerParchemin(x, y, z, ry, d.replique, d.personnage));
@@ -582,7 +584,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
 
   // ── Braises et poussière ──
   const braises = creerBraises(0, 0.45, 0, 45);
-  braises.objet.rotation.y = Math.PI / 2; braises.objet.position.set(-L + 0.55, 0, 0.3);
+  braises.objet.rotation.y = Math.PI / 2; braises.objet.position.set(-L + 0.55, 0, 0.0);
   add(braises.objet);
   const poussiere = creerPoussiere({ minX: -L + 1, maxX: L - 1, minY: 0.4, maxY: H - 1, minZ: -P + 1, maxZ: P - 1 }, 160);
   add(poussiere.objet);
@@ -600,17 +602,17 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   let tPrec = 0;
   return {
     groupe, cases, porte, porteRetour, sol,
-    entree: { x: 3.55, z: 2.2, yaw: 0.27, pitch: -0.02 },
-    depart: { x: 2.7, z: 1.9, yaw: 0.42, pitch: -0.03 },
+    entree: { x: 2.5, z: 1.4, yaw: 0.55, pitch: -0.03 },
+    depart: { x: 1.9, z: 1.6, yaw: 0.42, pitch: -0.04 },
     lumieresOmbre: { fortes: [feu], legeres: [plafonnier] },
     limites: { minX: -L + 0.7, maxX: L - 0.7, minZ: -P + 0.7, maxZ: P - 0.7 },
     obstacles: [
       ...obstaclesLit,
-      { x: -2.32, z: -3.72, r: 0.55 },            // table de chevet
-      { x: -L + 0.5, z: 0.3, r: 1.3 },            // cheminée
-      { x: -2.3, z: P - 0.3, r: 0.85 },           // armoire
-      { x: L - 0.38, z: 2.5, r: 0.7 },            // coffre
-      { x: -4.5, z: 3.35, r: 0.85 }               // Discobole
+      { x: XL - 1.5, z: -P + 0.78, r: 0.55 },     // table de chevet
+      { x: -L + 0.5, z: 0.0, r: 1.3 },            // cheminée
+      { x: -1.7, z: P - 0.3, r: 0.85 },           // armoire
+      { x: L - 0.38, z: 2.45, r: 0.7 },           // coffre
+      { x: -3.22, z: 2.62, r: 0.85 }              // Discobole
     ],
     brouillard: 0x08080a,
     animer(t) {
@@ -635,23 +637,14 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
       // indices, le jour du passage secret
       const actif = passageOuvert();
       const cherche = actif && !trouve;
-      if (cherche && !moteur?.occupe()) {
-        cumul += dt;
-        if (cumul - dernierEnregistrement > 5) { dernierEnregistrement = cumul; try { localStorage.setItem(CLE_INDICE, String(Math.round(cumul))); } catch { /* rien */ } }
-      }
+      const cumul = moteur?.tempsDuJour?.() || 0;
       const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
       const fort = cherche && cumul > SEUILS.grincement ? 1.6 : 1;
-      matCoteLit.emissiveIntensity = cherche ? (0.25 + 0.55 * pulse) * fort : 0;
+      matCoteLit.emissiveIntensity = cherche ? (0.18 + 0.4 * pulse) * fort : 0;
       haloLit.material.opacity = cherche ? (0.06 + 0.1 * pulse) * fort : 0;
       matTraces.opacity += ((actif ? 0.85 : 0) - matTraces.opacity) * Math.min(1, dt * 2);
       matListe.emissiveIntensity = cherche && cumul > SEUILS.parchemin ? 0.15 + 0.25 * pulse : 0;
-      // flammes de la table de chevet : penchées vers la tête de lit par le courant d'air
-      for (const f of flammesChevet) {
-        const k = actif && o < 0.5 ? 1 : 0;
-        const a = k * (0.65 + 0.12 * Math.sin(t * 7 + f.phase) + 0.06 * Math.sin(t * 17 + f.phase));
-        f.pivot.rotation.set(-a * 0.55, 0, -a * 0.85);
-        f.cone.scale.set(1, 1 + 0.15 * Math.sin(t * 11 + f.phase) + k * 0.25, 1);
-      }
+      for (const f of flammesChevet) f.cone.scale.set(1, 1 + 0.15 * Math.sin(t * 11 + f.phase), 1);
       // grincement : le lit tremble un instant, un peu de poussière tombe du mur
       if (cherche && cumul > SEUILS.grincement && o < 0.01) {
         prochaineSecousse -= dt;

@@ -631,6 +631,7 @@ function boucle() {
   const dtReel = horloge.getDelta(), dt = Math.min(dtReel, 0.05), t = horloge.elapsedTime;
   if (!salle || modaleOuverte || livreOuvert) { if (salle && livreOuvert) { salle.animer(t); rendre(t); } return; }
   surveillerFluidite(dtReel);
+  compterTemps(dtReel);
 
   // clavier (QWERTY et AZERTY)
   const av = (touches.has('ArrowUp') || touches.has('w') || touches.has('z')) - (touches.has('ArrowDown') || touches.has('s'));
@@ -895,6 +896,29 @@ function fermerLecture() {
 $('#lFermer').addEventListener('click', fermerLecture);
 $('#lecture').addEventListener('click', (e) => { if (e.target.id === 'lecture') fermerLecture(); });
 
+// Temps passé à explorer le château aujourd'hui, toutes salles confondues (hors livre, épisode, page de lecture),
+// gardé sur l'appareil : sert aux indices des énigmes (ils ne repartent pas de zéro si l'on change de salle)
+const CLE_TEMPS = 'kaamelott-avent-temps-jour-';
+let tempsJour = { jour: -1, s: 0, enregistre: 0 };
+function tempsDuJour() {
+  const j = jourDuCalendrier();
+  if (tempsJour.jour !== j) {
+    let s = 0;
+    try { s = +localStorage.getItem(CLE_TEMPS + j) || 0; } catch { /* stockage indisponible */ }
+    tempsJour = { jour: j, s, enregistre: s };
+  }
+  return tempsJour.s;
+}
+function compterTemps(dtReel) {
+  tempsDuJour();
+  if (lectureOuverte || document.hidden) return;
+  tempsJour.s += Math.min(dtReel, 0.25);
+  if (tempsJour.s - tempsJour.enregistre > 5) {
+    tempsJour.enregistre = tempsJour.s;
+    try { localStorage.setItem(CLE_TEMPS + tempsJour.jour, String(Math.round(tempsJour.s))); } catch { /* tant pis */ }
+  }
+}
+
 // Ce que le moteur met à disposition des salles (objets à toucher, énigmes…)
 const moteur = {
   get jour() { return jourDuCalendrier(); },
@@ -904,7 +928,9 @@ const moteur = {
   passer: () => passerLaPorte(1),
   lire,
   // vrai quand le visiteur ne regarde pas la salle (livre, épisode ou page ouverts)
-  occupe: () => livreOuvert || modaleOuverte || lectureOuverte
+  occupe: () => livreOuvert || modaleOuverte || lectureOuverte,
+  // secondes passées aujourd'hui à explorer le château (toutes salles, hors livre, épisode et lecture)
+  tempsDuJour
 };
 
 // ── Vue simple : grille des 24 cases ──
@@ -1037,7 +1063,7 @@ function preparerApercu() {
   $('#apReset').addEventListener('click', () => {
     try {
       localStorage.removeItem(CLE);
-      for (const k of Object.keys(localStorage)) if (k.startsWith(CLE_SALLE)) localStorage.removeItem(k);
+      for (const k of Object.keys(localStorage)) if (k.startsWith(CLE_SALLE) || k.startsWith(CLE_TEMPS) || k.startsWith('kaamelott-avent-chambre-')) localStorage.removeItem(k);
     } catch { /* rien */ }
     location.reload();
   });
