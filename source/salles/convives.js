@@ -62,7 +62,7 @@ const BRAS = {
 };
 
 // options : robe (couleur du vêtement), garniture (bordures), manteau (cape, facultatif), peau, cheveux,
-// coiffure ('court' | 'long' | 'guimpe'), barbe (null | 'courte' | 'longue'), couronne (null | 'roi' | 'reine'),
+// coiffure ('court' | 'boucle' | 'long' | 'guimpe'), barbe (null | 'courte' | 'longue'), couronne (null | 'roi' | 'reine'),
 // jupe (robe longue jusqu'au sol), bras gauche/droit (poses ci-dessus), carrure, assise (hauteur des hanches), phase
 export function creerConvive({
   robe, garniture = 0xb8902f, manteau = null, peau = 0xd8a888, cheveux = 0x3a2416, coiffure = 'court',
@@ -159,6 +159,21 @@ export function creerConvive({
   }
   T.ajouter('tissu', place(new THREE.BoxGeometry(0.04, 0.008, 0.01), 0, o - 0.058, -0.085), 0x7a3e34);                        // bouche
 
+  if (coiffure === 'boucle') {
+    // cheveux courts et bouclés : une calotte, puis de petites boucles sur le dessus, les côtés et la nuque
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.108, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, o + 0.01, 0.012, 0.75, 0, 0, 0.94, 1.08, 1.04), cheveux);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 16, 10), 0, o - 0.01, 0.03, 0, 0, 0, 0.9, 1.0, 0.85), cheveux);
+    let graine = 7;
+    const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 70; k++) {
+      const theta = Math.acos(1 - hasard() * 1.25), phi = hasard() * Math.PI * 2;
+      const x = Math.sin(theta) * Math.sin(phi), y = Math.cos(theta), z = Math.cos(phi) * Math.sin(theta);
+      if (z < -0.35 && y < 0.75) continue;           // dégage le front et le visage
+      if (z < 0 && y < 0.2) continue;                // pas de boucles sur les joues
+      const r = 0.02 + hasard() * 0.012;
+      T.ajouter('tissu', place(new THREE.SphereGeometry(r, 7, 5), x * 0.104, o + 0.012 + y * 0.118, 0.012 + z * 0.106), cheveux);
+    }
+  }
   if (coiffure === 'court' || coiffure === 'long') {
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.108, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, o + 0.01, 0.012, 0.8, 0, 0, 0.92, 1.08, 1.04), cheveux);
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 16, 10), 0, o - 0.01, 0.03, 0, 0, 0, 0.9, 1.0, 0.85), cheveux);

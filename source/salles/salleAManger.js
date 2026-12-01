@@ -383,8 +383,8 @@ export function construireSalleAManger({ decor = [], res }) {
     robe: 0x56704a, garniture: 0xc8a050, peau: 0xe2b79a, cheveux: 0x6a3a1e, coiffure: 'long', couronne: 'reine',
     jupe: true, carrure: 0.92, gauche: 'table', droit: 'table', penche: -0.06, phase: 2.1, regard: -0.6
   });
-  asseoir(1.9, 1.2, 0.03, {                           // le père de la reine : surcot olive, cheveux et barbe gris
-    robe: 0x5a5530, garniture: 0x7a4a26, peau: 0xcf9c7c, cheveux: 0x8e8a84, coiffure: 'court', barbe: 'longue',
+  asseoir(1.9, 1.2, 0.03, {                           // le père de la reine : surcot bleu, cheveux noirs bouclés, sans barbe
+    robe: 0x34558a, garniture: 0x8a6a3a, peau: 0xcf9c7c, cheveux: 0x141010, coiffure: 'boucle',
     carrure: 1.12, gauche: 'cuisse', droit: 'pain', penche: 0.04, phase: 4.0, regard: 0.6
   });
   asseoir(0, -1.22, Math.PI, {                        // la mère de la reine : robe prune, guimpe blanche et voile sombre
