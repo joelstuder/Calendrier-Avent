@@ -11,13 +11,15 @@ import { chargerRessources } from './chargement.js';
 import * as tableRonde from './salles/tableRonde.js';
 import * as salleAManger from './salles/salleAManger.js';
 import * as chambreDuRoi from './salles/chambreDuRoi.js';
+import * as salleDuTrone from './salles/salleDuTrone.js';
 
 const D = window.CALENDRIER || { annee: 2026, salles: [], cases: [], decor: [] };
 // Une entrée par salle modélisée. Les salles suivantes s'ajoutent ici, semaine après semaine.
 const CONSTRUCTEURS = {
   'table-ronde': { construire: tableRonde.construireTableRonde, ressources: tableRonde.ressources },
   'salle-a-manger': { construire: salleAManger.construireSalleAManger, ressources: salleAManger.ressources },
-  'chambre-du-roi': { construire: chambreDuRoi.construireChambreDuRoi, ressources: chambreDuRoi.ressources }
+  'chambre-du-roi': { construire: chambreDuRoi.construireChambreDuRoi, ressources: chambreDuRoi.ressources },
+  'salle-du-trone': { construire: salleDuTrone.construireSalleDuTrone, ressources: salleDuTrone.ressources }
 };
 
 const $ = (s) => document.querySelector(s);
@@ -521,10 +523,13 @@ async function arriverDans(id, par) {
   const porte = par === 'avant' ? salle.porteRetour : par === 'arriere' ? salle.porte : null;
   const arrivee = par === 'avant' ? salle.entree || (porte && devantPorte(porte, 2.2)) : porte ? devantPorte(porte, 2.2) : null;
   if (!arrivee) return;
-  if (par === 'arriere' && porte?.parcours && !MOUVEMENT_REDUIT) {
-    // on redescend le parcours (l'escalier) à l'envers, puis la porte se referme derrière nous
+  if (porte?.parcours && !MOUVEMENT_REDUIT) {
+    // la porte par laquelle on arrive a un chemin derrière elle (escalier, passage secret…) :
+    // on le parcourt à l'envers jusque dans la salle, puis la porte se referme derrière nous
     const pts = [...porte.parcours.points].reverse();
     camera.position.set(pts[0].x, pts[0].y ?? OEIL, pts[0].z);
+    // on regarde d'emblée dans le sens de la marche (sinon la caméra pivoterait pendant le fondu)
+    etat.yaw = Math.atan2(-(pts[1].x - pts[0].x), -(pts[1].z - pts[0].z)); etat.pitch = 0;
     porte.ouverture = 1; porte.cible = 1;
     suivreParcours(pts, porte.parcours.duree * 0.85, () => { porte.cible = 0; });
   } else if (porte && !MOUVEMENT_REDUIT) {
@@ -941,7 +946,11 @@ const moteur = {
   // vrai quand le visiteur ne regarde pas la salle (livre, épisode ou page ouverts)
   occupe: () => livreOuvert || modaleOuverte || lectureOuverte,
   // secondes passées aujourd'hui à explorer le château (toutes salles, hors livre, épisode et lecture)
-  tempsDuJour
+  tempsDuJour,
+  // où se trouve le visiteur (position de la caméra au sol, direction du regard)
+  visiteur: () => ({ x: camera.position.x, z: camera.position.z, yaw: etat.yaw }),
+  // jouer un son (respecte « Son activé » ; ne joue rien tant que le son n'est pas débloqué par un toucher)
+  jouer: (url) => jouer(url)
 };
 
 // ── Vue simple : grille des 24 cases ──

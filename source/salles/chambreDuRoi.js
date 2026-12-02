@@ -12,7 +12,8 @@
 // Passage secret vers la salle du trône (clin d'œil à « L'Abstinent », où Arthur déplace le lit) :
 // derrière la tête de lit, une petite porte basse dans le mur nord. À partir du jour de la salle du trône,
 // toucher le lit le fait glisser vers l'est jusque sous la fenêtre (roi et reine dedans), la porte s'ouvre et un
-// escalier secret descend. Avant ce jour, le lit ne bouge pas. Indices le jour venu, tant que personne n'a trouvé
+// escalier secret descend jusqu'à une petite arcade fermée par deux bannières rouges, vues de dos et éclairées par
+// derrière : ce sont celles qui cachent le passage, à gauche du trône. Avant ce jour, le lit ne bouge pas. Indices le jour venu, tant que personne n'a trouvé
 // (le temps compté est celui passé dans tout le château ce jour-là, hors livre et épisodes) :
 //   - tout de suite : le côté du lit luit très légèrement, des traces de frottement au sol, et la liste du roi
 //     (table de chevet) a une ligne de plus : déplacer le lit ;
@@ -22,6 +23,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, passage as texPassage } from '../textures.js';
 import { creerConvive } from './convives.js';
+import { creerBanniere } from './bannieres.js';
 import { creerCase, creerPorte, creerParchemin, creerFlamme, creerBraises, creerPoussiere, vaciller, MATERIAUX } from '../elements.js';
 
 const L = 4.0, P = 3.5, H = 4.3;          // demi-largeur (x), demi-profondeur (z), hauteur
@@ -668,12 +670,13 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
 }
 
 // ── Le passage secret : un court couloir dans l'épaisseur du mur, puis un escalier droit et étroit
-//    qui descend vers une lueur chaude (la salle du trône) ──
+//    qui descend jusqu'à une petite arcade fermée par deux bannières rouges, vues de dos,
+//    éclairées par la salle du trône qui est juste derrière ──
 function construirePassage({ res, add, flammes }) {
   const g = new THREE.Group(); add(g);
   const x0 = XL, demi = 0.55, zMur = -P;
   const lCouloir = 1.0, nMarches = 14, giron = 0.3, hauteur = 0.2;
-  const zEsc = zMur - lCouloir, zPalier = zEsc - nMarches * giron, zFond = zPalier - 1.5, yPalier = -nMarches * hauteur;
+  const zEsc = zMur - lCouloir, zPalier = zEsc - nMarches * giron, zArc = zPalier - 1.7, zFond = zArc - 1.0, yPalier = -nMarches * hauteur;
   const matPierre = (rx, ry) => res.materiau('mur', rx, ry, { color: 0x8e8981, roughness: 0.95, relief: 1.6 });
   const matMarche = res.materiau('sol', 1 / 1.6, 1 / 1.6, { color: 0x8f877c, roughness: 1, relief: 0.9 });
   const yBas = yPalier - 0.2, yHaut = 2.2, longueur = zMur - zFond;
@@ -681,7 +684,7 @@ function construirePassage({ res, add, flammes }) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(longueur, yHaut - yBas), matPierre(longueur / 2.6, (yHaut - yBas) / 2.6));
     m.position.set(x0 + sx * demi, (yHaut + yBas) / 2, (zMur + zFond) / 2); m.rotation.y = -sx * Math.PI / 2; g.add(m);
   }
-  const fond = new THREE.Mesh(new THREE.PlaneGeometry(2 * demi, yHaut - yBas), matPierre(0.5, 2));
+  const fond = new THREE.Mesh(new THREE.PlaneGeometry(2 * demi, yHaut - yBas), new THREE.MeshBasicMaterial({ color: 0x0c0705 }));
   fond.position.set(x0, (yHaut + yBas) / 2, zFond); g.add(fond);
   // sol du couloir, marches, palier (une seule géométrie)
   const geos = [];
@@ -699,15 +702,27 @@ function construirePassage({ res, add, flammes }) {
   pente.rotation.x = Math.PI / 2 - Math.atan2(-yPalier, zEsc - zPalier);
   g.add(pente);
   plat(zPalier, zFond, yPalier + 2.05);
-  // en bas, une porte entrouverte sur une lueur chaude (côté est du palier)
-  const zLueur = zPalier - 0.75;
-  const formeP = new THREE.Shape();
-  formeP.moveTo(-0.42, 0); formeP.lineTo(0.42, 0); formeP.lineTo(0.42, 1.6); formeP.absarc(0, 1.6, 0.42, 0, Math.PI, false); formeP.closePath();
-  const geoLueur = new THREE.ShapeGeometry(formeP, 12);
-  { const uv = geoLueur.attributes.uv, pos = geoLueur.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + 0.42) / 0.84, pos.getY(i) / 2.02); }
-  const lueur = new THREE.Mesh(geoLueur, new THREE.MeshBasicMaterial({ map: texPassage() }));
-  lueur.position.set(x0 + demi - 0.01, yPalier, zLueur); lueur.rotation.y = -Math.PI / 2; g.add(lueur);
-  const halo = creerFlamme(1.4); halo.material.opacity = 0.35; halo.position.set(x0 + demi - 0.3, yPalier + 1.0, zLueur); g.add(halo);
+  // au bout du palier, une petite arcade en plein cintre (la même que dans la salle du trône)…
+  {
+    const f = new THREE.Shape();
+    f.moveTo(-demi, 0); f.lineTo(demi, 0); f.lineTo(demi, 2.05); f.lineTo(-demi, 2.05); f.closePath();
+    const trou = new THREE.Path(); trou.moveTo(-demi, 0.001); trou.lineTo(-demi, 1.35); trou.absarc(0, 1.35, demi, Math.PI, 0, true); trou.lineTo(demi, 0.001); trou.closePath();
+    f.holes.push(trou);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(f, 16), matPierre(0.4, 0.8));
+    m.position.set(x0, yPalier, zArc); g.add(m);
+  }
+  // …fermée par deux bannières rouges vues de dos, à contre-jour : la lumière de la salle du trône
+  // passe entre elles et par-dessous, on devine le K en transparence
+  const bannieres = [];
+  for (const sx of [-1, 1]) {
+    const b = creerBanniere({ largeur: 0.95, hauteur: 1.97, yHaut: 9, ancre: sx, lueur: 0.45, phase: sx * 1.3, portion: 1.97 / 6.2 });
+    b.groupe.position.set(x0 + sx * 0.485, yPalier + 2.05, zArc - 0.12); b.groupe.rotation.y = Math.PI;
+    g.add(b.groupe); bannieres.push(b);
+  }
+  const lueur = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.4), new THREE.MeshBasicMaterial({ map: texPassage() }));
+  lueur.position.set(x0, yPalier + 1.1, zArc - 0.55); g.add(lueur);
+  const lumBas = new THREE.PointLight(0xffb070, 3.2, 2.6, 1.5);
+  lumBas.position.set(x0, yPalier + 0.18, zArc + 0.1); g.add(lumBas);
   // une torche à mi-pente, qui éclaire à peine
   const t = new THREE.Group(); t.position.set(x0 - demi + 0.02, -0.5 + 1.5, zEsc - 6 * giron); t.rotation.y = Math.PI / 2; g.add(t);
   const support = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.26), MATERIAUX.FER); support.position.set(0, 0, 0.13); t.add(support);
@@ -716,12 +731,10 @@ function construirePassage({ res, add, flammes }) {
   const f = creerFlamme(0.5); f.position.set(0, 0.43, 0.35); t.add(f); flammes.push(f);
   const lumTorche = new THREE.PointLight(0xffb070, 4, 4.5, 1.5);
   lumTorche.position.set(x0 - demi + 0.5, 1.4, zEsc - 6 * giron); g.add(lumTorche);
-  const lumBas = new THREE.PointLight(0xffb878, 5, 4, 1.5);
-  lumBas.position.set(x0 + 0.1, yPalier + 1.2, zLueur); g.add(lumBas);
 
   return {
     groupe: g,
-    // chemin de la caméra : on se baisse sous la petite porte, puis on descend
+    // chemin de la caméra : on se baisse sous la petite porte, on descend, et on avance jusqu'aux bannières
     points(xDepart, zDepart) {
       const pts = [
         { x: xDepart, y: OEIL, z: zDepart },
@@ -731,12 +744,15 @@ function construirePassage({ res, add, flammes }) {
         { x: x0, y: 1.55, z: zEsc + 0.05 }
       ];
       for (const k of [4, 8, 12]) pts.push({ x: x0, y: -k * hauteur + 1.6, z: zEsc - k * giron - 0.15 });
-      pts.push({ x: x0, y: yPalier + OEIL, z: zPalier - 0.25 });
-      pts.push({ x: x0 - 0.25, y: yPalier + OEIL, z: zLueur + 0.12 });
-      pts.push({ x: x0 + 0.05, y: yPalier + OEIL, z: zLueur });
+      pts.push({ x: x0, y: yPalier + OEIL, z: zPalier - 0.2 });
+      pts.push({ x: x0, y: yPalier + OEIL, z: zArc + 0.85 });
       return pts;
     },
-    animer(t) { lumTorche.intensity = 4 + 0.6 * Math.sin(t * 10.3) + 0.5 * Math.sin(t * 23); }
+    animer(t) {
+      lumTorche.intensity = 4 + 0.6 * Math.sin(t * 10.3) + 0.5 * Math.sin(t * 23);
+      lumBas.intensity = 3.2 + 0.4 * Math.sin(t * 7.1) + 0.3 * Math.sin(t * 17);
+      for (const b of bannieres) b.deformer(t, 0, 1, 0.7);
+    }
   };
 }
 
