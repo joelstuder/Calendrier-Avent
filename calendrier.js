@@ -49,8 +49,10 @@ window.CALENDRIER = {
         { texte: "Ah !", personnage: "Perceval", gif: "medias/02-a.gif", mp3: "medias/02-a.mp3" },
         { texte: "Non, non, non, pas de “ah” pas de rien… Maintenant tout le monde écoute !", personnage: "Arthur", gif: "medias/02-b.gif", mp3: "medias/02-b.mp3" }
       ] },
-    { jour:  3, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  3, episode: "Livre I — Le Maître d'armes", youtube: "https://www.youtube.com/watch?v=ry7PyanpXxs", debut: 0, fin: 0,
+      repliques: [
+        { texte: "En garde, espèce de vieille pute dégarnie !", personnage: "Le Maître d'armes", gif: "medias/03.gif", mp3: "medias/03.mp3", mp4: "medias/03.mp4" }
+      ] },
     { jour:  4, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour:  5, episode: "", youtube: "", debut: 0, fin: 0,
