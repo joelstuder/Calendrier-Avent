@@ -4,7 +4,7 @@
 // deux chevaliers assis à ses côtés (sans armure), des tentures blanches derrière le trône, de grandes bannières
 // rouges au K d'or. En face du roi, des paysans en haillons, fourche à la main, venus se plaindre : quand on passe
 // tout près, ils lèvent leurs fourches et crient « Révolte ! » (son tiré de la série, medias/revolte.mp3).
-// Au fond, derrière eux, un foyer discret flanqué de deux armures ; des gardes à hallebarde ; colonnes,
+// Au fond, derrière eux, un foyer discret flanqué de deux gardes ; d'autres gardes à hallebarde ; colonnes,
 // hautes fenêtres et lustres de fer pour la majesté. Tous les personnages sont originaux (aucun acteur,
 // aucun costume de la série).
 //
@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, POLICE_TITRE } from '../textures.js';
 import { creerConvive } from './convives.js';
-import { creerPaysan, creerGarde, creerArmure } from './gens.js';
+import { creerPaysan, creerGarde } from './gens.js';
 import { creerBanniere } from './bannieres.js';
 import { creerCase, creerParchemin, creerFlamme, creerBraises, creerPoussiere, vaciller, MATERIAUX } from '../elements.js';
 
@@ -490,7 +490,7 @@ export function construireSalleDuTrone({ decor = [], res, moteur }) {
   torche(-L, 3.0, -6.6, Math.PI / 2, true); torche(L, 3.0, -6.6, -Math.PI / 2, true);
   torche(-L, 3.0, 5.6, Math.PI / 2, false); torche(L, 3.0, 7.0, -Math.PI / 2, false);
 
-  // ── Le foyer, discret, au fond (mur sud), entre deux armures exposées ──
+  // ── Le foyer, discret, au fond (mur sud), entre deux gardes ──
   const ch = new THREE.Group(); ch.position.set(0, 0, P); ch.rotation.y = Math.PI; add(ch);
   {
     const matJambage = pierre(0.2, 0.6, 0xb5ada1);
@@ -518,10 +518,6 @@ export function construireSalleDuTrone({ decor = [], res, moteur }) {
     }
     for (const [x, h] of [[-0.95, 0.2], [0.9, 0.24]]) bougie(x, 2.1, 0.75, h, ch);
   }
-  const armures = [];
-  for (const sx of [-1, 1]) {
-    const a = creerArmure(); a.groupe.position.set(sx * 2.6, 0, P - 0.6); a.groupe.rotation.y = Math.PI; add(a.groupe); armures.push(a);
-  }
 
   // ── Râtelier d'armes d'hast (mur ouest, côté sud) ──
   {
@@ -536,7 +532,7 @@ export function construireSalleDuTrone({ decor = [], res, moteur }) {
     });
   }
 
-  // ── Une bannière au K de chaque côté du foyer, au-dessus des armures ──
+  // ── Une bannière au K de chaque côté du foyer, au-dessus des gardes ──
   for (const sx of [-1, 1]) {
     const b = creerBanniere({ largeur: 1.0, hauteur: 3.2, yHaut: 6.4, ancre: -1, phase: sx * 2 });
     b.groupe.position.set(sx * 2.6, 6.4, P - 0.12); b.groupe.rotation.y = Math.PI; add(b.groupe); bannieres.push(b);
@@ -556,6 +552,9 @@ export function construireSalleDuTrone({ decor = [], res, moteur }) {
   poster(4.1, YE, -7.75, Math.PI, { phase: 2.2, peau: 0xc49070, gambison: 0x80745c });
   poster(L - 0.7, 0, Z_PORTE - 2.2, Math.PI / 2, { phase: 3.3, peau: 0xd8aa88 });
   poster(L - 0.7, 0, Z_PORTE + 2.2, Math.PI / 2, { phase: 5.1, peau: 0xb8805e, gambison: 0x8a7a5a });
+  // de part et d'autre du foyer, au fond, face à la salle
+  poster(-2.6, 0, P - 0.6, 0, { phase: 1.2, peau: 0xcc9a78, gambison: 0x84765e });
+  poster(2.6, 0, P - 0.6, 0, { phase: 4.2, peau: 0xd6a888 });
 
   // ── Les paysans, venus se plaindre au roi ──
   const paysans = [];
@@ -675,7 +674,7 @@ export function construireSalleDuTrone({ decor = [], res, moteur }) {
       ...paysans.map((q) => ({ x: q.x, z: q.z, r: 0.45 })),
       { x: L - 0.7, z: Z_PORTE - 2.2, r: 0.5 }, { x: L - 0.7, z: Z_PORTE + 2.2, r: 0.5 },   // gardes de la porte
       { x: 0, z: P - 0.5, r: 1.5 },                                    // foyer
-      { x: -2.6, z: P - 0.6, r: 0.6 }, { x: 2.6, z: P - 0.6, r: 0.6 },   // armures
+      { x: -2.6, z: P - 0.6, r: 0.5 }, { x: 2.6, z: P - 0.6, r: 0.5 },   // gardes du foyer
       { x: -L + 0.3, z: 7.9, r: 0.6 }                                   // râtelier
     ],
     brouillard: 0x0a0909,
