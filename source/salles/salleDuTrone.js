@@ -588,7 +588,7 @@ export function construireSalleDuTrone({ decor = [], res, moteur }) {
 
   // ── Les trois cases ──
   const cases = {};
-  for (const [jour, x, z, ry] of [[14, -L, -2.0, Math.PI / 2], [15, L, -2.0, -Math.PI / 2], [16, -4.6, P, Math.PI]]) {
+  for (const [jour, x, z, ry] of [[15, -L, -2.0, Math.PI / 2], [14, L, -2.0, -Math.PI / 2], [16, -4.6, P, Math.PI]]) {
     const c = creerCase(jour, x, z, ry);
     add(c.groupe);
     cases[jour] = c;
