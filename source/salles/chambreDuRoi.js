@@ -33,12 +33,11 @@ const Z_FENETRE = -2.3;                    // fenêtre du mur est, au-dessus du 
 // ── La liste du roi, posée sur la table de chevet (à modifier librement) ──
 // barre : ligne rayée ; note : petite précision en dessous ; dernière ligne : n'apparaît que le jour du passage secret.
 const LISTE = [
-  { texte: 'Expliquer la gauche et la droite à Perceval.', barre: true, note: 'À refaire.' },
-  { texte: 'Faire une liste des cons.', note: 'Père Blaise s\'en occupe.' },
-  { texte: 'Trouver une excuse pour la tarte aux myrtilles de Séli.' },
-  { texte: 'Rappeler à Karadoc qu\'il n\'y a rien à manger à la Table ronde.' }
+  { texte: 'Apprendre à Perceval à tirer à l\'arc.', note: 'Penser à mettre un casque.' },
+  { texte: 'Trouver une excuse pour ne pas aller à la Fête de l\'Hiver.' },
+  { texte: 'Récupérer 884 charrettes de bouse pour l\'anniversaire de Merlin.' }
 ];
-const LIGNE_DU_LIT = { texte: 'Déplacer le lit avant de partir en campagne.' };
+const LIGNE_DU_LIT = { texte: 'Déplacer le lit avant de partir en voyage\u2011campagne.', note: 'Elle insiste.' };
 const SEUILS = { parchemin: 75, grincement: 150 };            // secondes passées dans le château ce jour-là
 const CLE_TROUVE = 'kaamelott-avent-chambre-passage-trouve';
 
