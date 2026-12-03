@@ -53,8 +53,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "En garde, espèce de vieille pute dégarnie !", personnage: "Le Maître d'armes", gif: "medias/03.gif", mp3: "medias/03.mp3", mp4: "medias/03.mp4" }
       ] },
-    { jour:  4, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  4, episode: "Livre II — La Frange romaine", youtube: "https://www.youtube.com/watch?v=CSz5hHp9vsE", debut: 0, fin: 0,
+      repliques: [
+        { texte: "C'est passé à ça de la quiquette ! J'ai encore la cicatrice !", personnage: "Perceval", gif: "medias/04.gif", mp3: "medias/04.mp3", mp4: "medias/04.mp4" }
+      ] },
     { jour:  5, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour:  6, episode: "", youtube: "", debut: 0, fin: 0,
