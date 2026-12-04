@@ -9,6 +9,7 @@
 //    tirée au sort (jamais deux fois la même de suite).
 //  - Des poules qui picorent et s'éparpillent quand on traverse leur groupe ; deux gardes à la Grande Porte.
 // Les sons (medias/cour-*.mp3) seront fournis par Joel : tant qu'ils manquent, les scènes se jouent sans son.
+import { ECHELLE_BALISTE } from './courObjets.js';
 import * as THREE from 'three';
 import * as P from './courPlan.js';
 import * as CT from './courTextures.js';
@@ -263,9 +264,9 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   // ── La baliste de Léodagan : le seigneur, son plan ; les charpentiers (14 au 18) ──
   {
     const { posBaliste: pb, finie, coincee } = objets;
-    const L = creerFigurant({ vetement: 0x2e4a3a, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x2a1c14, coiffe: 'court', carrure: 1.12, robe: true, col: 0x4a3420, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 });
+    const L = creerFigurant({ vetement: 0x2a3e6e, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x15100c, coiffe: 'boucle', carrure: 1.12, robe: true, col: 0x3a2a1c, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 });
     add(L.groupe);
-    const pos = coincee ? { x: 8.4, z: 1.9 } : { x: 6.4, z: 8.6 };
+    const pos = coincee ? { x: 9.2, z: 4.3 } : { x: 6.4, z: 8.6 };
     const cible = { x: pb.x, z: pb.z };
     const La = acteur(L, pos.x, pos.z, cap(cible.x - pos.x, cible.z - pos.z));
     const plan = parcheminTenu(CT.planBaliste());
@@ -303,10 +304,10 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
     if (!finie) {
       // les charpentiers, au maillet
-      const cs = Math.cos(pb.ry), sn = Math.sin(pb.ry), k = 1.4;
+      const cs = Math.cos(pb.ry), sn = Math.sin(pb.ry), k = ECHELLE_BALISTE;
       const monde = (lx, lz) => ({ x: pb.x + (lx * cs + lz * sn) * k, z: pb.z + (-lx * sn + lz * cs) * k });
       const postes = jour <= 14
-        ? [{ p: { x: 12.0, z: 9.9 }, genou: true, vers: { x: 13.2, z: 8.4 } }, { p: { x: 14.6, z: 7.1 }, genou: false, vers: { x: 13.2, z: 8.4 } }]
+        ? [{ p: { x: 11.0, z: 8.9 }, genou: true, vers: { x: 12.2, z: 10.6 } }, { p: { x: 13.9, z: 9.3 }, genou: false, vers: { x: 12.2, z: 10.6 } }]
         : [{ p: monde(2.4, -2.3), genou: true, vers: monde(2.4, -1.2) }, { p: monde(-1.4, 2.1), genou: false, vers: monde(-1.4, 1.1) }];
       const habits = [
         { vetement: 0xb0a088, jambe: 0x4a4034, peau: 0xc89474, cheveux: 0x3a2a1a, coiffe: 'coif', barbe: 'courte', tablier: true, manche: 0.3, carrure: 1.05, phase: 0.2 },
@@ -335,7 +336,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
   // ── Le maître d'armes et son élève, dans la lice ──
   {
-    const M1 = creerFigurant({ mat: 'matelasse', vetement: 0x2c4c8c, jambe: 0x24283a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x9c9a96, coiffe: 'grisonnant', barbe: 'courte', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 });
+    const M1 = creerFigurant({ mat: 'matelasse', vetement: 0x2c4c8c, jambe: 0x24283a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x9c9a96, coiffe: 'grisonnant', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 });
     const E = creerFigurant({ mat: 'tissu', vetement: 0x7a2a22, jambe: 0x3a342c, peau: 0xe0b090, cheveux: 0x7a4a22, coiffe: 'court', carrure: 1.05, longueur: 0.5, manche: 1, gants: true, phase: 2.6 });
     add(M1.groupe); add(E.groupe);
     const e1 = epee(), e2 = epee();

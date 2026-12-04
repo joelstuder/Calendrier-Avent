@@ -315,7 +315,7 @@ export function construireRemparts({ F, M }) {
 //  herse en grille de fer, vantaux de bois côté cour, bannières au K. Vue des deux côtés.
 // ─────────────────────────────────────────────────────────────
 export function construireGrandePorte({ F, M, add, bannieres }) {
-  const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 15.5, W = G.W, dw = G.demi, dh = G.h;
+  const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 12.5, W = G.W, dw = G.demi, dh = G.h;
   const xc = (xi + xo) / 2, prof = xo - xi;
   const apex = sommetOgive(dw, dh);
   // massif : deux piles et le dessus du passage
@@ -346,9 +346,9 @@ export function construireGrandePorte({ F, M, add, bannieres }) {
   F.ajouter(M.murDouble, new THREE.CylinderGeometry(dw, dw, prof, 16, 1, true, 0, PI), xc, dh + 0.4, 0, 0, 0, PI / 2, 1, 1, 1, { monde: 3.2 });
   // bannières au K, côté cour et côté dehors
   for (const [xf, ry] of [[xi - 0.15, -PI / 2], [xo + 0.15, PI / 2]]) for (const s of [-1, 1]) {
-    const b = creerBanniere({ largeur: 1.1, hauteur: 5.0, yHaut: 11.2, ancre: s, phase: s * 2 + xf });
-    b.groupe.position.set(xf, 11.2, s * 4.6); b.groupe.rotation.y = ry; add(b.groupe); bannieres.push(b);
-    F.boite(MATERIAUX.FER, 0.3, 0.05, 1.4, xf, 11.22, s * 4.6);
+    const b = creerBanniere({ largeur: 1.1, hauteur: 5.0, yHaut: Hc - 2.6, ancre: s, phase: s * 2 + xf });
+    b.groupe.position.set(xf, Hc - 2.6, s * 4.6); b.groupe.rotation.y = ry; add(b.groupe); bannieres.push(b);
+    F.boite(MATERIAUX.FER, 0.3, 0.05, 1.4, xf, Hc - 2.58, s * 4.6);
   }
 
   // la herse : grille de fer qui remonte dans le massif

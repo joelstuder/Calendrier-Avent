@@ -48,6 +48,7 @@ function poteau(F, M, x, z, h, r = 0.08) { F.ajouter(M.boisGris || M.bois, new T
 
 // ── La baliste ──
 // repère : pointe vers +x, roues au sol ; la machine est volontairement énorme (plus haute que l'arche de la Grande Porte)
+export const ECHELLE_BALISTE = 1.75;
 function construireBaliste(M) {
   const g = new THREE.Group();
   const etapes = [];
@@ -107,7 +108,7 @@ function construireBaliste(M) {
   f.ajouter(FE, new THREE.ConeGeometry(0.16, 0.55, 6), 2.35, 2.43, 0, 0, 0, -PI / 2 + 0.09);
   for (const s of [-1, 1]) f.ajouter(M.linge, new THREE.BoxGeometry(0.5, 0.02, 0.18), -1.2, 2.12, s * 0.09, s * 0.6, 0, 0.09);
   for (const s of etapes) s.f.vers(s.groupe);
-  g.scale.setScalar(1.4);
+  g.scale.setScalar(ECHELLE_BALISTE);      // ≈ 10 m de haut : nettement plus haute que l'arche de la Grande Porte (7,8 m)
   return {
     groupe: g,
     montrer(n) { etapes.forEach((s, i) => { s.groupe.visible = i < n; }); }
@@ -295,18 +296,18 @@ export function construireObjets({ F, M, add, jour, labo }) {
   const finie = jour >= 19;
   const coincee = jour >= 20;
   bal.montrer(coincee || finie ? 5 : etape);
-  const posBal = coincee ? { x: 11.2, z: -2.2, ry: 0.12 } : { x: 9.3, z: 5.0, ry: -0.35 };
+  const posBal = coincee ? { x: 12.3, z: 0, ry: 0 } : { x: 8.2, z: 3.6, ry: -0.15 };   // coincée : en plein dans l'axe de l'arche, le nez dans le passage
   bal.groupe.position.set(posBal.x, 0, posBal.z); bal.groupe.rotation.y = posBal.ry; add(bal.groupe);
   {
     const cs = Math.cos(posBal.ry), sn = Math.sin(posBal.ry);
-    for (const d of [-4.0, -1.4, 1.4, 3.6]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.2 });
+    for (const d of [-5.6, -2.8, 0, 2.8, 5.4]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.7 });
   }
   // tas de poutres (il diminue) — jusqu'au 18
   let poutres = null;
   if (!finie) {
     poutres = tasDePoutres({ ...M, boisSombre: M.boisBaliste }, Math.max(1, 7 - etape));
-    poutres.position.set(13.2, 0, 8.4); poutres.rotation.y = 0.5; add(poutres);
-    obstacles.push({ x: 13.2, z: 8.4, r: 2.4 });
+    poutres.position.set(12.2, 0, 10.6); poutres.rotation.y = 0.5; add(poutres);
+    obstacles.push({ x: 12.2, z: 10.6, r: 2.4 });
   }
 
   // ── Fumée colorée du labo ──

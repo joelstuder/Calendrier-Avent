@@ -21,8 +21,21 @@ const COIFFES_PLUS = {
   },
   grisonnant(T, o, cheveux) {        // cheveux gris mi-longs, rejetés en arrière, qui tombent jusqu'à la nuque
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.112, 18, 12, 0, PI * 2, 0, PI * 0.6), 0, o + 0.016, 0.014, 0.45, 0, 0, 0.99, 1.06, 1.08), cheveux);
-    T.ajouter('tissu', place(new THREE.CylinderGeometry(0.1, 0.125, 0.17, 16, 1, false, PI * 0.35, PI * 1.3), 0, o - 0.06, 0.03, 0.15, 0, 0, 1, 1, 1), cheveux);
+    T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.125, 0.17, 16, 1, false, -PI * 0.6, PI * 1.2), 0, o - 0.06, 0.03, 0.15, 0, 0, 1, 1, 1), cheveux);
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.07, 10, 8), 0, o - 0.13, 0.07, 0, 0, 0, 1.4, 0.7, 0.9), cheveux);
+  },
+  boucle(T, o, cheveux) {            // cheveux courts et frisés (comme le père de la reine à la salle à manger)
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.108, 20, 12, 0, PI * 2, 0, PI * 0.55), 0, o + 0.01, 0.012, 0.75, 0, 0, 0.94, 1.08, 1.04), cheveux);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 16, 10), 0, o - 0.01, 0.03, 0, 0, 0, 0.9, 1.0, 0.85), cheveux);
+    let graine = 7;
+    const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 70; k++) {
+      const theta = Math.acos(1 - hasard() * 1.25), phi = hasard() * PI * 2;
+      const x = Math.sin(theta) * Math.sin(phi), y = Math.cos(theta), z = Math.cos(phi) * Math.sin(theta);
+      if (z < -0.35 && y < 0.75) continue;
+      if (z < 0 && y < 0.2) continue;
+      T.ajouter('tissu', place(new THREE.SphereGeometry(0.02 + hasard() * 0.012, 7, 5), x * 0.104, o + 0.012 + y * 0.118, 0.012 + z * 0.106), cheveux);
+    }
   },
   raide(T, o, cheveux) {             // cheveux mi-longs, raides
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.58), 0, o + 0.012, 0.01, 0.5, 0, 0, 0.98, 1.05, 1.05), cheveux);
