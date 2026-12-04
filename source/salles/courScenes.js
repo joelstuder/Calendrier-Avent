@@ -104,55 +104,72 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
   if (jour % 2 === 0 || jour >= 24) {
     // ════ Jeu du caillou ════
-    // le lanceur à l'ouest, la ligne tracée dans la terre à l'est (on les voit de profil en arrivant du sud)
-    const LIGNE = { x: -8.6, z: -5.7 };
-    const ligne = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 1.9), new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.75, depthWrite: false }));
+    // les deux côte à côte derrière leur marque, la ligne tracée dans la terre devant eux (à l'est) ;
+    // ils lancent à tour de rôle. Quand on regarde : le gros se concentre, lance… le caillou mord la ligne,
+    // et l'autre bondit en criant « Mordu ! » en montrant la ligne.
+    const LIGNE = { x: -8.4, z: -5.75 };
+    const ligne = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 2.6), new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.75, depthWrite: false }));
     ligne.rotation.x = -PI / 2; ligne.position.set(LIGNE.x, 0.025, LIGNE.z); ligne.renderOrder = 2; add(ligne);
-    const A = acteur(gros, -12.0, -5.4, cap(1, -0.05)), B = acteur(maigre, -9.5, -4.1, cap(-1.2, -0.25));
-    obstacles.push({ x: A.x, z: A.z, r: 0.55 }, { x: B.x, z: B.z, r: 0.5 });
-    const caillouMain = caillou(0.04); gros.bras[1].main.add(caillouMain);
-    let tLancer = 2, cible = null, mordu = -99, enJeu = false, sonMordu = -99;
+    const marque = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 2.0), ligne.material);
+    marque.rotation.x = -PI / 2; marque.position.set(-11.7, 0.025, LIGNE.z); marque.renderOrder = 2; add(marque);
+    const A = acteur(gros, -12.15, -5.2, cap(1, 0)), B = acteur(maigre, -12.15, -6.35, cap(1, 0.05));
+    obstacles.push({ x: A.x, z: A.z, r: 0.5 }, { x: B.x, z: B.z, r: 0.5 });
+    const joueurs = [{ f: gros, c: caillou(0.04) }, { f: maigre, c: caillou(0.04) }];
+    for (const j of joueurs) j.f.bras[1].main.add(j.c);
+    let tour = 0, tLancer = 2, vise = 0.5, cible = null, lance = false, mordu = -99, enJeu = false, sonMordu = -99;
     const lancer = (t, exact) => {
-      tLancer = t; enJeu = exact;
+      if (exact) tour = 0; else tour = (tour + 1) % 2;
+      tLancer = t; enJeu = exact; lance = false; vise = exact ? 1.3 : 0.55;
       const r = Math.random();
-      cible = new THREE.Vector3(exact ? LIGNE.x : LIGNE.x + (r < 0.5 ? -0.5 - r : 0.4 + r * 0.6), 0.04, LIGNE.z + (Math.random() - 0.5) * 1.2);
+      cible = new THREE.Vector3(exact ? LIGNE.x : LIGNE.x + (r < 0.5 ? -0.5 - r : 0.35 + r * 0.6), 0.04, LIGNE.z + (Math.random() - 0.5) * 1.6);
+      if (exact) { mordu = t + vise + 0.2 + 0.75; sonMordu = mordu - 0.1; }
     };
     reg.ajouter({
-      nom: 'caillou', x: -10.4, z: -5.2, rayon: 11, cone: 0.6, pause: 35,
-      jouer(t) { lancer(t, true); mordu = t + 1.45; sonMordu = t + 1.3; return 5.5; }
+      nom: 'caillou', x: -10.4, z: -5.6, rayon: 11, cone: 0.6, pause: 35,
+      jouer(t) { lancer(t, true); return vise + 4.6; }
     });
     anim.push((t, dt) => {
-      if (t - tLancer > 7.5 && !occupe() && reg.enCours?.nom !== 'caillou') lancer(t, false);
+      if (t - tLancer > 6 && !occupe() && reg.enCours?.nom !== 'caillou') lancer(t, false);
       if (sonMordu > 0 && t >= sonMordu) { sonMordu = -99; jouer(SONS.mordu); }
       const e = t - tLancer;
       gros.neutre(); maigre.neutre();
-      // le lanceur : bras droit en arrière, puis lancer par en dessous
-      const k = e < 0.55 ? lisse(e / 0.55) : 0, l = e >= 0.55 && e < 0.85 ? (e - 0.55) / 0.3 : 0;
-      gros.bras[1].epaule.rotation.x = e < 0.55 ? -0.7 * k : e < 0.85 ? -0.7 + 2.0 * l : Math.max(0.05, 1.3 - (e - 0.85) * 2);
-      gros.haut.rotation.x = -0.15 * (k || l);
-      gros.jambes[0].hanche.rotation.x = 0.25 * (e < 1.2 ? 1 : 0); gros.jambes[0].genou.rotation.x = -0.25 * (e < 1.2 ? 1 : 0);
-      caillouMain.visible = e < 0.75 || e > 3;
-      if (e >= 0.75 && e < 0.75 + 0.02 && cible) cailloux.lancer(mainMonde(gros, 1), cible, 0.75, 1.1);
-      // l'autre regarde où ça tombe ; « Mordu ! » quand le caillou touche la ligne
-      maigre.tete.rotation.y = -0.45 + 0.15 * Math.sin(t * 0.4);
+      const L = joueurs[tour], O = joueurs[1 - tour], f = L.f;
+      // celui qui lance : il vise (genoux pliés, buste penché, bras en arrière), puis lance par en dessous
+      const k = e < vise ? lisse(e / vise) : e < vise + 0.6 ? 1 - lisse((e - vise) / 0.6) : 0;
+      const l = e >= vise && e < vise + 0.3 ? (e - vise) / 0.3 : 0;
+      f.bras[1].epaule.rotation.x = e < vise ? -0.75 * k : e < vise + 0.3 ? -0.75 + 2.1 * l : Math.max(0.05, 1.35 - (e - vise - 0.3) * 2);
+      f.haut.rotation.x = -0.25 * k;
+      for (const j of f.jambes) { j.hanche.rotation.x = 0.3 * k; j.genou.rotation.x = -0.5 * k; }
+      f.corps.position.y = -0.06 * k;
+      f.jambes[0].hanche.rotation.x += 0.25 * (e > vise - 0.1 && e < vise + 0.8 ? 1 : 0);
+      f.tete.rotation.x = -0.1 * k;
+      if (!lance && e >= vise + 0.2 && cible) { lance = true; cailloux.lancer(mainMonde(f, 1), cible, 0.75, 1.1); }
+      L.c.visible = !(lance && e < 3.2); O.c.visible = true;
+      if (e > 3.2 && e < 4.6) f.accroupi(Math.sin(((e - 3.2) / 1.4) * PI) * 0.8);   // il ramasse un autre caillou
+      // l'autre regarde le caillou ; « Mordu ! » quand il touche la ligne
+      const o = O.f;
+      o.tete.rotation.y = -0.15 + 0.08 * Math.sin(t * 0.5); o.tete.rotation.x = 0.15;
+      for (const s of [-1, 1]) { o.bras[s].epaule.rotation.x = -0.1; o.bras[s].coude.rotation.x = 0.4; }
       const m = t - mordu;
-      if (m > 0 && m < 3.4) {
+      if (m > 0 && m < 3.6) {
         const saut = Math.abs(Math.sin(m * 6.5));
-        maigre.corps.position.y = saut * 0.16;
-        for (const s of [-1, 1]) { maigre.bras[s].epaule.rotation.x = 2.3 + 0.2 * Math.sin(m * 13 + s); maigre.bras[s].epaule.rotation.z = s * 0.45; maigre.bras[s].coude.rotation.x = 0.3; }
-        maigre.crier(t);
-        maigre.tete.rotation.x = -0.2;
-        gros.bras[-1].epaule.rotation.x = 2.4 * entre(m, 0.2, 0.6); gros.crier(t, entre(m, 0.2, 0.5));
-      } else if (!enJeu && e > 1.6 && e < 3) {
-        maigre.tete.rotation.y = -0.45 + 0.3 * Math.sin(e * 9);                // non de la tête : raté
+        o.corps.position.y = saut * 0.15;
+        // il montre la ligne, puis lève les deux bras
+        const montre = Math.floor(m * 1.6) % 2 === 0;
+        o.bras[1].epaule.rotation.x = montre ? 1.35 : 2.4 + 0.2 * Math.sin(m * 13); o.bras[1].epaule.rotation.z = montre ? 0.1 : 0.4; o.bras[1].coude.rotation.x = 0.1;
+        o.bras[-1].epaule.rotation.x = 2.3 + 0.2 * Math.sin(m * 11); o.bras[-1].epaule.rotation.z = -0.45; o.bras[-1].coude.rotation.x = 0.3;
+        o.crier(t); o.tete.rotation.x = -0.1; o.tete.rotation.y = 0;
+        // le lanceur se redresse, tout fier
+        f.haut.rotation.x = 0.12 * entre(m, 0.2, 0.6); f.bras[-1].epaule.rotation.x = 0.6 * entre(m, 0.3, 0.7);
+      } else if (!enJeu && e > vise + 1.0 && e < vise + 2.2) {
+        o.tete.rotation.y = 0.3 * Math.sin(e * 9);                                     // non de la tête : raté
       }
-      if (e > 3 && e < 4.4) gros.accroupi(Math.sin(((e - 3) / 1.4) * PI) * 0.8);   // il ramasse un autre caillou
       gros.repos(t); maigre.repos(t);
       A.placer(); B.placer();
     });
   } else {
     // ════ « On pisse pas contre les murs de la chapelle ! » ════
-    const POS_A = { x: -8.1, z: C.z1 + 0.65, ry: 0 }, POS_B = { x: -9.9, z: C.z1 + 2.3, ry: 2.3 };
+    const POS_A = { x: -8.0, z: C.z1 + 0.62, ry: 0.05 }, POS_B = { x: -8.75, z: C.z1 + 0.62, ry: -0.05 };
     const A = acteur(gros, POS_A.x, POS_A.z, POS_A.ry), B = acteur(maigre, POS_B.x, POS_B.z, POS_B.ry);
     const moine = creerFigurant({ vetement: 0x2c2826, jambe: 0x2a2420, peau: 0xd4a888, cheveux: 0x4a3828, coiffe: 'tonsure', robe: true, carrure: 1.05, ventre: 0.15, ceinture: 0x8a7a5a, manche: 1, phase: 1.3 });
     add(moine.groupe);
@@ -161,7 +178,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const caillouMoine = caillou(0.04); moine.bras[1].main.add(caillouMoine);
     let scene = null;           // { t0, etape, arret }
     const fuiteA = [{ x: -10.8, z: -5.2 }, { x: -12.4, z: 0.2 }, { x: -11.6, z: 4.4 }, { x: -9.6, z: 6.4 }];
-    const fuiteB = [{ x: -12.0, z: -4.6 }, { x: -13.6, z: 1.0 }, { x: -13.0, z: 5.0 }, { x: -11.0, z: 6.6 }];
+    const fuiteB = [{ x: -11.6, z: -5.6 }, { x: -13.6, z: 1.0 }, { x: -13.0, z: 5.0 }, { x: -11.0, z: 6.6 }];
     const retourA = [...fuiteA].reverse().slice(1).concat([{ x: POS_A.x, z: POS_A.z }]);
     const retourB = [...fuiteB].reverse().slice(1).concat([{ x: POS_B.x, z: POS_B.z }]);
     reg.ajouter({
@@ -175,11 +192,10 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
       // la porte de la chapelle
       chapelleOuverture(scene);
       if (!scene) {
-        // au repos : l'un face au mur (on devine ce qu'il fait), l'autre fait le guet en sifflotant
-        for (const s of [-1, 1]) { gros.bras[s].epaule.rotation.x = 0.45; gros.bras[s].epaule.rotation.z = s * 0.25; gros.bras[s].coude.rotation.x = 0.7; }
+        // au repos : les deux côte à côte face au mur (on devine ce qu'ils font) ; le maigre siffle et regarde en l'air
+        for (const f of [gros, maigre]) for (const s of [-1, 1]) { f.bras[s].epaule.rotation.x = 0.45; f.bras[s].epaule.rotation.z = s * 0.25; f.bras[s].coude.rotation.x = 0.7; }
         gros.tete.rotation.x = 0.35; gros.haut.rotation.x = 0.04 * Math.sin(t * 0.8);
-        maigre.tete.rotation.y = 0.7 * Math.sin(t * 0.5); maigre.bouche.scale.set(0.6, 0.6, 0.45);
-        for (const s of [-1, 1]) { maigre.bras[s].epaule.rotation.x = -0.25; maigre.bras[s].coude.rotation.x = 1.3; maigre.bras[s].epaule.rotation.z = s * 0.25; }
+        maigre.tete.rotation.x = -0.25 + 0.05 * Math.sin(t * 0.7); maigre.tete.rotation.y = 0.3 * Math.sin(t * 0.4); maigre.bouche.scale.set(0.6, 0.6, 0.45);
       } else {
         const sc = scene;
         if (sc.etape === 'sort') {
@@ -253,7 +269,8 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const cible = { x: pb.x, z: pb.z };
     const La = acteur(L, pos.x, pos.z, cap(cible.x - pos.x, cible.z - pos.z));
     const plan = parcheminTenu(CT.planBaliste());
-    if (!coincee) L.bras[1].main.add(plan);
+    plan.position.set(0, 0.2, -0.34); plan.rotation.set(0.3, 0, 0);
+    if (!coincee) L.haut.add(plan);
     obstacles.push({ x: pos.x, z: pos.z, r: 0.6 });
     let parle = -99;
     reg.ajouter({
@@ -269,8 +286,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
       La.ry = angleVers(La.ry, enParle ? versV : ryBase, Math.min(1, dt * 3));
       if (!coincee) {
         // il tient son plan, le consulte, regarde la machine
-        L.bras[1].epaule.rotation.x = 0.85; L.bras[1].coude.rotation.x = 0.9; L.bras[1].epaule.rotation.z = 0.15;
-        L.bras[-1].epaule.rotation.x = 0.75; L.bras[-1].coude.rotation.x = 1.0; L.bras[-1].epaule.rotation.z = -0.3;
+        for (const s of [-1, 1]) { L.bras[s].epaule.rotation.x = 0.55; L.bras[s].epaule.rotation.z = s * 0.1; L.bras[s].coude.rotation.x = 1.05; L.bras[s].coude.rotation.y = -s * 0.5; }
         L.tete.rotation.x = (Math.sin(t * 0.35) > 0.3 ? 0.45 : -0.05);
       } else {
         // poings sur les hanches devant la machine coincée
@@ -287,7 +303,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
     if (!finie) {
       // les charpentiers, au maillet
-      const cs = Math.cos(pb.ry), sn = Math.sin(pb.ry), k = 1.25;
+      const cs = Math.cos(pb.ry), sn = Math.sin(pb.ry), k = 1.4;
       const monde = (lx, lz) => ({ x: pb.x + (lx * cs + lz * sn) * k, z: pb.z + (-lx * sn + lz * cs) * k });
       const postes = jour <= 14
         ? [{ p: { x: 12.0, z: 9.9 }, genou: true, vers: { x: 13.2, z: 8.4 } }, { p: { x: 14.6, z: 7.1 }, genou: false, vers: { x: 13.2, z: 8.4 } }]
@@ -319,8 +335,8 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
   // ── Le maître d'armes et son élève, dans la lice ──
   {
-    const M1 = creerFigurant({ mat: 'matelasse', vetement: 0x5a6070, jambe: 0x2a2a2a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x1a1210, coiffe: 'chauve', barbe: 'courte', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 });
-    const E = creerFigurant({ mat: 'tissu', vetement: 0x2a3e6a, jambe: 0x3a342c, peau: 0xe0b090, cheveux: 0x7a4a22, coiffe: 'court', carrure: 1.05, longueur: 0.5, manche: 1, gants: true, phase: 2.6 });
+    const M1 = creerFigurant({ mat: 'matelasse', vetement: 0x2c4c8c, jambe: 0x24283a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x9c9a96, coiffe: 'grisonnant', barbe: 'courte', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 });
+    const E = creerFigurant({ mat: 'tissu', vetement: 0x7a2a22, jambe: 0x3a342c, peau: 0xe0b090, cheveux: 0x7a4a22, coiffe: 'court', carrure: 1.05, longueur: 0.5, manche: 1, gants: true, phase: 2.6 });
     add(M1.groupe); add(E.groupe);
     const e1 = epee(), e2 = epee();
     M1.bras[1].main.add(e1); E.bras[1].main.add(e2);
@@ -409,7 +425,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   // ── Deux gardes à la Grande Porte (côté cour) ──
   {
     const ecu = CT.ecuK();
-    for (const [z, ph, peau] of [[-3.5, 0.6, 0xd2a07e], [3.5, 2.7, 0xc08a68]]) {
+    for (const [z, ph, peau] of [[-4.2, 0.6, 0xd2a07e], [4.2, 2.7, 0xc08a68]]) {
       const g = creerGarde({ phase: ph, peau, dessinTabard: ecu });
       g.groupe.position.set(P.PORTE_G.x - 1.0, 0, z); g.groupe.rotation.y = PI / 2; add(g.groupe);
       anim.push((t) => g.animer(t));

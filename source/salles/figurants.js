@@ -19,6 +19,11 @@ const COIFFES_PLUS = {
     T.ajouter('tissu', place(new THREE.TorusGeometry(0.088, 0.026, 8, 22), 0, o + 0.035, 0.006, PI / 2 + 0.12, 0, 0, 1, 1.05, 1), cheveux);
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 14, 10), 0, o - 0.03, 0.04, 0, 0, 0, 0.95, 0.85, 0.8), cheveux);
   },
+  grisonnant(T, o, cheveux) {        // cheveux gris mi-longs, rejetés en arrière, qui tombent jusqu'à la nuque
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.112, 18, 12, 0, PI * 2, 0, PI * 0.6), 0, o + 0.016, 0.014, 0.45, 0, 0, 0.99, 1.06, 1.08), cheveux);
+    T.ajouter('tissu', place(new THREE.CylinderGeometry(0.1, 0.125, 0.17, 16, 1, false, PI * 0.35, PI * 1.3), 0, o - 0.06, 0.03, 0.15, 0, 0, 1, 1, 1), cheveux);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.07, 10, 8), 0, o - 0.13, 0.07, 0, 0, 0, 1.4, 0.7, 0.9), cheveux);
+  },
   raide(T, o, cheveux) {             // cheveux mi-longs, raides
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.58), 0, o + 0.012, 0.01, 0.5, 0, 0, 0.98, 1.05, 1.05), cheveux);
     T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.115, 0.2, 16, 1, true, PI * 0.25, PI * 1.5), 0, o - 0.06, 0.012, 0, 0, 0, 1, 1, 1), cheveux);
@@ -196,9 +201,11 @@ export function maillet() {
 export function parcheminTenu(tex) {
   const g = new THREE.Group();
   const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide }));
-  p.rotation.set(-PI / 2 + 0.5, 0, PI); p.position.set(-0.18, 0.02, -0.05); g.add(p);
-  const rouleau = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0xd8c59a, roughness: 0.9 }));
-  rouleau.rotation.z = PI / 2; rouleau.position.set(-0.18, 0.1, 0.08); g.add(rouleau);
+  p.rotation.set(0, PI, 0); g.add(p);                         // la face regarde devant le personnage (-z) : lisible pour qui lui fait face
+  for (const y of [0.165, -0.165]) {
+    const rouleau = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.46, 6), new THREE.MeshStandardMaterial({ color: 0xd8c59a, roughness: 0.9 }));
+    rouleau.rotation.z = PI / 2; rouleau.position.set(0, y, 0); g.add(rouleau);
+  }
   return g;
 }
 // Un caillou (tenu en main, ou lancé)

@@ -290,8 +290,8 @@ export function construireRemparts({ F, M }) {
   };
   // nord (de la basse-cour du labo jusqu'à la tour nord-est), est (en deux parties autour du châtelet), sud
   pan(P.XO, P.ZN, 20, P.ZN);
-  pan(P.XE, 6, P.XE, P.ZS);
-  pan(P.XE, P.ZN, P.XE, -6);
+  pan(P.XE, P.PORTE_G.W, P.XE, P.ZS);
+  pan(P.XE, P.ZN, P.XE, -P.PORTE_G.W);
   pan(P.XE, P.ZS, P.XF, P.ZS);
   pan(P.XO, P.ZCH, P.XO, P.ZN);
   // tours d'angle à toit pointu
@@ -315,7 +315,7 @@ export function construireRemparts({ F, M }) {
 //  herse en grille de fer, vantaux de bois côté cour, bannières au K. Vue des deux côtés.
 // ─────────────────────────────────────────────────────────────
 export function construireGrandePorte({ F, M, add, bannieres }) {
-  const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 13.5, W = 6.2, dw = G.demi, dh = G.h;
+  const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 15.5, W = G.W, dw = G.demi, dh = G.h;
   const xc = (xi + xo) / 2, prof = xo - xi;
   const apex = sommetOgive(dw, dh);
   // massif : deux piles et le dessus du passage
@@ -328,7 +328,7 @@ export function construireGrandePorte({ F, M, add, bannieres }) {
     // arcature aveugle sous le parapet (petits arcs sur consoles), puis merlons
     const sx = ry < 0 ? -1 : 1;
     for (let k = -4; k <= 4; k++) {
-      const z = k * 1.45;
+      const z = k * 1.65;
       F.ajouter(M.pierre, new THREE.ShapeGeometry(arcRond(0.42, 0.35), 8), xf + sx * 0.36, Hc - 1.95, z, 0, ry, 0);
       F.ajouter(M.pierre, new THREE.BoxGeometry(0.35, 0.5, 0.25), xf + sx * 0.18, Hc - 2.1, z + 0.72, 0, ry, 0);
     }
@@ -346,9 +346,9 @@ export function construireGrandePorte({ F, M, add, bannieres }) {
   F.ajouter(M.murDouble, new THREE.CylinderGeometry(dw, dw, prof, 16, 1, true, 0, PI), xc, dh + 0.4, 0, 0, 0, PI / 2, 1, 1, 1, { monde: 3.2 });
   // bannières au K, côté cour et côté dehors
   for (const [xf, ry] of [[xi - 0.15, -PI / 2], [xo + 0.15, PI / 2]]) for (const s of [-1, 1]) {
-    const b = creerBanniere({ largeur: 1.0, hauteur: 4.4, yHaut: 9.6, ancre: s, phase: s * 2 + xf });
-    b.groupe.position.set(xf, 9.6, s * 3.6); b.groupe.rotation.y = ry; add(b.groupe); bannieres.push(b);
-    F.boite(MATERIAUX.FER, 0.3, 0.05, 1.3, xf, 9.62, s * 3.6);
+    const b = creerBanniere({ largeur: 1.1, hauteur: 5.0, yHaut: 11.2, ancre: s, phase: s * 2 + xf });
+    b.groupe.position.set(xf, 11.2, s * 4.6); b.groupe.rotation.y = ry; add(b.groupe); bannieres.push(b);
+    F.boite(MATERIAUX.FER, 0.3, 0.05, 1.4, xf, 11.22, s * 4.6);
   }
 
   // la herse : grille de fer qui remonte dans le massif
@@ -364,8 +364,8 @@ export function construireGrandePorte({ F, M, add, bannieres }) {
     herse.add(new THREE.Mesh(mergeSimple(geos), M.ferSombre));
   }
   // le jour au-delà (en attendant le chemin de la taverne)
-  const dehors = new THREE.Mesh(new THREE.PlaneGeometry(2 * dw + 0.4, 7), new THREE.MeshBasicMaterial({ map: CT.horsLesMurs(), fog: false }));
-  dehors.position.set(xo + 0.6, 3.2, 0); dehors.rotation.y = -PI / 2; add(dehors);
+  const dehors = new THREE.Mesh(new THREE.PlaneGeometry(2 * dw + 0.4, 9), new THREE.MeshBasicMaterial({ map: CT.horsLesMurs(), fog: false }));
+  dehors.position.set(xo + 0.6, 4.2, 0); dehors.rotation.y = -PI / 2; add(dehors);
 
   // les vantaux, côté cour
   const v = vantauxOgive(M, dw - 0.02, dh, 1.27, 0xe8d0b8);

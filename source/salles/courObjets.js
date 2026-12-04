@@ -107,7 +107,7 @@ function construireBaliste(M) {
   f.ajouter(FE, new THREE.ConeGeometry(0.16, 0.55, 6), 2.35, 2.43, 0, 0, 0, -PI / 2 + 0.09);
   for (const s of [-1, 1]) f.ajouter(M.linge, new THREE.BoxGeometry(0.5, 0.02, 0.18), -1.2, 2.12, s * 0.09, s * 0.6, 0, 0.09);
   for (const s of etapes) s.f.vers(s.groupe);
-  g.scale.setScalar(1.25);
+  g.scale.setScalar(1.4);
   return {
     groupe: g,
     montrer(n) { etapes.forEach((s, i) => { s.groupe.visible = i < n; }); }
@@ -295,11 +295,11 @@ export function construireObjets({ F, M, add, jour, labo }) {
   const finie = jour >= 19;
   const coincee = jour >= 20;
   bal.montrer(coincee || finie ? 5 : etape);
-  const posBal = coincee ? { x: 11.6, z: -1.9, ry: 0.12 } : { x: 9.5, z: 5.0, ry: -0.35 };
+  const posBal = coincee ? { x: 11.2, z: -2.2, ry: 0.12 } : { x: 9.3, z: 5.0, ry: -0.35 };
   bal.groupe.position.set(posBal.x, 0, posBal.z); bal.groupe.rotation.y = posBal.ry; add(bal.groupe);
   {
     const cs = Math.cos(posBal.ry), sn = Math.sin(posBal.ry);
-    for (const d of [-3.6, -1.2, 1.2, 3.2]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.0 });
+    for (const d of [-4.0, -1.4, 1.4, 3.6]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.2 });
   }
   // tas de poutres (il diminue) — jusqu'au 18
   let poutres = null;

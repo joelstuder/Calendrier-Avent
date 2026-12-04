@@ -219,7 +219,7 @@ export function construireCour({ res, moteur }) {
   const RECT = [
     { x0: P.CHAPELLE.x0 - 1.0, x1: P.CHAPELLE.x1 + 0.9, z0: P.ZN - 2, z1: P.CHAPELLE.z1 + 0.8 },    // chapelle
     { x0: P.APPENTIS.x0 - 0.5, x1: P.APPENTIS.x1 + 0.5, z0: P.ZN - 2, z1: P.APPENTIS.z1 + 0.4 },   // appentis
-    { x0: P.PORTE_G.x - 0.7, x1: P.XE + 5, z0: -6.9, z1: 6.9 },                                     // châtelet de la Grande Porte
+    { x0: P.PORTE_G.x - 0.7, x1: P.XE + 5, z0: -P.PORTE_G.W - 0.7, z1: P.PORTE_G.W + 0.7 },                                     // châtelet de la Grande Porte
     ...objets.rectangles, ...scenes.rectangles
   ];
   const contraindre = (x, z) => {
