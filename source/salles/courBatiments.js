@@ -496,8 +496,14 @@ export function construireLabo({ F, M, add }) {
   // perche au-dessus de la porte, bottes d'herbes qui pendent la tête en bas
   F.ajouter(M.bois, new THREE.CylinderGeometry(0.04, 0.04, 3.4, 6), x1 + 0.05, dh + 0.75, zP, PI / 2);
   [-1.35, -1.05, -0.75, -0.45, 0.45, 0.75, 1.05, 1.35].forEach((dz, i) => {
-    const m = [matHerbe, matSec, matSapin][i % 3];
-    F.ajouter(m, new THREE.ConeGeometry(0.07 + (i % 2) * 0.03, 0.6 + (i % 3) * 0.14, 6), x1 + 0.05, dh + 0.4 - (i % 3) * 0.07, zP + dz, PI);
+    // une botte : des tiges liées en haut, qui s'évasent vers le bas (pendue tête en bas)
+    const m = [matHerbe, matSec, matSapin][i % 3], L = 0.5 + (i % 3) * 0.12;
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * PI * 2, ec = 0.05 + (i % 2) * 0.02;
+      F.ajouter(m, new THREE.CylinderGeometry(0.012, 0.022, L, 4), x1 + 0.05 + Math.cos(a) * ec * 0.5, dh + 0.62 - L / 2, zP + dz + Math.sin(a) * ec * 0.5, Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12);
+    }
+    F.ajouter(m, new THREE.SphereGeometry(0.07 + (i % 2) * 0.02, 7, 5), x1 + 0.05, dh + 0.62 - L + 0.05, zP + dz, 0, 0, 0, 1, 0.8, 1);
+    F.ajouter(M.corne, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 6), x1 + 0.05, dh + 0.6, zP + dz);
     F.ajouter(M.bois, new THREE.CylinderGeometry(0.008, 0.008, 0.18, 4), x1 + 0.05, dh + 0.68, zP + dz);
   });
   // corbeau pendu par les pattes (à gauche de la porte)

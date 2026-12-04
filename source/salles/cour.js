@@ -210,6 +210,8 @@ export function construireCour({ res, moteur }) {
   labo.mb.userData.action = actionLabo;
   labo.battant.traverse((o) => { if (o.isMesh) o.userData.action = actionLabo; });
   labo.suie.visible = jour >= 17;
+  const lueurLabo = add(new THREE.PointLight(0x7aff9a, 0, 6, 1.6));
+  lueurLabo.position.set(P.LABO.x1 + 0.6, 0.6, labo.zP);
   // la Grande Porte (vers la taverne, fermée jusqu'au 20)
   const porteG = grandePorte.porte;
 
@@ -255,6 +257,13 @@ export function construireCour({ res, moteur }) {
     animer(t) {
       const dt = Math.min(0.05, Math.max(0, t - tPrec)); tPrec = t;
       for (const b of bannieres) b.deformer(t, 0, 1, 1.8);
+      // l'indice du 17 : si l'on tourne en rond, la fumée du labo se fait plus épaisse et une lueur verte
+      // passe sous la porte (le visiteur n'a encore jamais trouvé le labo)
+      if (jour === 17) {
+        const s = moteur?.tempsDuJour?.() ?? 0;
+        objets.fumee.force = s > 75 ? 2 : 1;
+        lueurLabo.intensity = s > 150 ? 6 + 4 * Math.sin(t * 2.2) : 0;
+      }
       objets.animer(t, dt);
       scenes.animer(t, dt);
     }

@@ -44,7 +44,7 @@ function plessis(F, M, x0, z0, x1, z1, h = 1.1) {
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * L / 1.6, uv.getY(i) * h / 1.6);
   F.ajouter(M.osier, g, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, 0, ry, 0, 1, 1, 1, { aucun: true });
 }
-function poteau(F, M, x, z, h, r = 0.08) { F.ajouter(M.bois, new THREE.CylinderGeometry(r, r * 1.1, h, 7), x, h / 2, z); }
+function poteau(F, M, x, z, h, r = 0.08) { F.ajouter(M.boisGris || M.bois, new THREE.CylinderGeometry(r, r * 1.1, h, 7), x, h / 2, z); }
 
 // ── La baliste ──
 // repère : pointe vers +x, roues au sol ; la machine est volontairement énorme (plus haute que l'arche de la Grande Porte)
@@ -150,7 +150,7 @@ function creerFumee(bouche) {
         // monte, s'élargit, dérive vers l'est (le vent pousse la fumée au-dessus de la tour, vers la cour)
         const y = bouche.y + (1 - (1 - k) * (1 - k)) * 30, d = k * k * 12;
         p.s.position.set(bouche.x + d + Math.sin(t * 0.3 + p.c) * k * 1.5, y, bouche.z + Math.sin(t * 0.2 + p.c * 2) * k * 2);
-        p.s.scale.setScalar(1.8 + k * 11);
+        p.s.scale.setScalar((1.8 + k * 11) * (force > 1 ? 1.3 : 1));
         p.m.opacity = Math.min(1, k * 5) * Math.pow(1 - k, 0.8) * (0.8 + 0.2 * force);
         p.m.rotation = t * 0.05 + p.c;
       }
@@ -168,6 +168,7 @@ export function construireObjets({ F, M, add, jour, labo }) {
   M.osier = new THREE.MeshStandardMaterial({ map: CT.osier(), transparent: false, alphaTest: 0.1, roughness: 1, side: THREE.DoubleSide });
   M.corde = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 1 });
   M.boisBaliste = (() => { const m = new THREE.MeshStandardMaterial({ map: CT.planches([176, 136, 92], 41, 4), roughness: 0.8 }); m.userData.uvMonde = 1.4; return m; })();   // bois frais du chantier
+  M.boisGris = (() => { const m = new THREE.MeshStandardMaterial({ map: CT.planches([150, 124, 96], 47, 3), roughness: 0.9 }); m.userData.uvMonde = 1.2; return m; })();   // bois grisé par les intempéries
   M.ecuRouge = new THREE.MeshStandardMaterial({ color: 0x8a1e1a, roughness: 0.7 });
   M.ecuBleu = new THREE.MeshStandardMaterial({ color: 0x24407a, roughness: 0.7 });
   M.acier = new THREE.MeshStandardMaterial({ color: 0xb8bcc0, metalness: 0.85, roughness: 0.35 });
@@ -255,16 +256,19 @@ export function construireObjets({ F, M, add, jour, labo }) {
     for (let x = L.x0; x <= L.x1 + 0.01; x += 1.8) poteau(O, M, x, L.z0, 1.15, 0.07);
     for (let z = L.z0; z <= L.z1; z += 1.8) poteau(O, M, L.x1, z, 1.15, 0.07);
     for (const y of [0.55, 1.0]) {
-      O.ajouter(M.bois, new THREE.BoxGeometry(L.x1 - L.x0 - 2.2, 0.08, 0.08), (L.x0 + L.x1) / 2 + 1.1, y, L.z0);
-      O.ajouter(M.bois, new THREE.BoxGeometry(0.08, 0.08, L.z1 - L.z0 - 2.0), L.x1, y, (L.z0 + L.z1) / 2 + 1.0);
+      O.ajouter(M.boisGris, new THREE.BoxGeometry(L.x1 - L.x0 - 2.2, 0.08, 0.08), (L.x0 + L.x1) / 2 + 1.1, y, L.z0);
+      O.ajouter(M.boisGris, new THREE.BoxGeometry(0.08, 0.08, L.z1 - L.z0 - 2.0), L.x1, y, (L.z0 + L.z1) / 2 + 1.0);
     }
     // râtelier contre le rempart sud
     const xr = -4.5, zr = P.ZS - 0.45;
-    for (const y of [0.45, 2.3]) O.ajouter(M.boisSombre, new THREE.BoxGeometry(2.4, 0.1, 0.12), xr, y, zr);
-    for (let k = 0; k < 6; k++) {
-      const x = xr - 1.0 + k * 0.4;
-      O.ajouter(M.bois, new THREE.CylinderGeometry(0.025, 0.025, 2.8, 5), x, 1.4, zr + 0.12, -0.05);
-      O.ajouter(M.acier, new THREE.ConeGeometry(0.05, 0.32, 4), x, 2.95, zr + 0.05);
+    for (const y of [0.45, 2.3]) O.ajouter(M.boisGris, new THREE.BoxGeometry(2.4, 0.1, 0.12), xr, y, zr);
+    for (const s2 of [-1, 1]) O.ajouter(M.boisGris, new THREE.BoxGeometry(0.12, 2.5, 0.12), xr + s2 * 1.15, 1.25, zr);
+    for (let k = 0; k < 5; k++) {
+      // lances, hallebardes et une hache, appuyées en biais
+      const x = xr - 0.85 + k * 0.42, inc = (k % 2 ? 0.06 : -0.05);
+      O.ajouter(M.boisGris, new THREE.CylinderGeometry(0.025, 0.025, 2.7, 5), x, 1.35, zr + 0.14, -0.06, 0, inc);
+      if (k === 1 || k === 3) O.ajouter(M.acier, new THREE.BoxGeometry(0.02, 0.32, 0.22), x - inc * 2.6, 2.5, zr + 0.09);
+      O.ajouter(M.acier, new THREE.ConeGeometry(0.045, 0.3, 4), x - inc * 2.8, 2.82, zr + 0.06);
     }
     for (let k = 0; k < 2; k++) O.ajouter(k ? M.ecuBleu : M.ecuRouge, new THREE.CylinderGeometry(0.38, 0.38, 0.06, 14), xr + 1.6 + k * 0.55, 0.75, zr - 0.05, PI / 2 - 0.15);
     botte(O, M, L.x0 + 1.3, 0, L.z1 - 1.0, 0.2); botte(O, M, L.x0 + 1.6, 0, L.z1 - 1.8, -0.4);
