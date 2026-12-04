@@ -12,6 +12,7 @@ import * as tableRonde from './salles/tableRonde.js';
 import * as salleAManger from './salles/salleAManger.js';
 import * as chambreDuRoi from './salles/chambreDuRoi.js';
 import * as salleDuTrone from './salles/salleDuTrone.js';
+import * as cour from './salles/cour.js';
 
 const D = window.CALENDRIER || { annee: 2026, salles: [], cases: [], decor: [] };
 // Une entrée par salle modélisée. Les salles suivantes s'ajoutent ici, semaine après semaine.
@@ -19,7 +20,8 @@ const CONSTRUCTEURS = {
   'table-ronde': { construire: tableRonde.construireTableRonde, ressources: tableRonde.ressources },
   'salle-a-manger': { construire: salleAManger.construireSalleAManger, ressources: salleAManger.ressources },
   'chambre-du-roi': { construire: chambreDuRoi.construireChambreDuRoi, ressources: chambreDuRoi.ressources },
-  'salle-du-trone': { construire: salleDuTrone.construireSalleDuTrone, ressources: salleDuTrone.ressources }
+  'salle-du-trone': { construire: salleDuTrone.construireSalleDuTrone, ressources: salleDuTrone.ressources },
+  'cour': { construire: cour.construireCour, ressources: cour.ressources }
 };
 
 const $ = (s) => document.querySelector(s);
@@ -273,7 +275,10 @@ if (renderer) {
 let salle = null;
 // Salles dans l'ordre du calendrier
 const salleVoisine = (id, sens) => { const i = D.salles.findIndex((s) => s.id === id); return i < 0 ? null : D.salles[i + sens] || null; };
-const premierJour = (s) => (s?.jours?.length ? Math.min(...s.jours) : 25);
+// Premier jour où l'on peut entrer dans une salle : « ouverture » si la salle en donne une (la cour s'ouvre le 14
+// alors que sa seule case est la 24), sinon son premier jour de case.
+const premierJour = (s) => (s?.ouverture ? +s.ouverture : s?.jours?.length ? Math.min(...s.jours) : 25);
+const salleParId = (id) => D.salles.find((s) => s.id === id) || null;
 const etat ={ yaw: 0, pitch: -0.04, cible: null, glisse: null, parcours: null };
 const gifs = new Map();
 let modaleOuverte = false;
@@ -311,14 +316,27 @@ async function chargerSalle(id, progres) {
   if (salle) { scene.remove(salle.groupe); liberer(salle.groupe); gifs.clear(); }
   salle = def.construire({ decor: D.decor || [], res, moteur });
   salle.id = id;
-  // les portes mènent aux salles voisines dans l'ordre de calendrier.js (et s'ouvrent à leur premier jour)
+  // Les portes mènent aux salles voisines dans l'ordre de calendrier.js (et s'ouvrent à leur premier jour).
+  // Une porte peut aussi nommer elle-même sa destination (porte.vers) et son jour (porte.jour) ;
+  // une salle « carrefour » (la cour) en fournit plusieurs dans salle.portes.
   const suivante = salleVoisine(id, 1), precedente = salleVoisine(id, -1);
-  if (salle.porte) { salle.porte.versSalle = suivante?.id || ''; salle.porte.jour = premierJour(suivante); }
-  if (salle.porteRetour) salle.porteRetour.versSalle = precedente?.id || '';
+  if (salle.porte) {
+    salle.porte.versSalle = salle.porte.vers ?? suivante?.id ?? '';
+    salle.porte.jour ??= premierJour(salleParId(salle.porte.versSalle));
+  }
+  if (salle.porteRetour) salle.porteRetour.versSalle = salle.porteRetour.vers ?? precedente?.id ?? '';
+  for (const p of salle.portes || []) {
+    p.versSalle = p.vers || '';
+    if (p.jour === undefined && p.versSalle) p.jour = premierJour(salleParId(p.versSalle));
+  }
+  salle.toutesPortes = [...(salle.portes || []), salle.porte, salle.porteRetour].filter(Boolean);
   appliquerQualiteSalle();
   scene.add(salle.groupe);
-  scene.background = new THREE.Color(salle.brouillard);
-  scene.fog = new THREE.Fog(salle.brouillard, 14, 34);
+  scene.background = salle.fond || new THREE.Color(salle.brouillard);
+  // brouillard et portée de la vue : une salle en extérieur voit plus loin
+  scene.fog = new THREE.Fog(salle.brouillard, salle.brouillardPres ?? 14, salle.brouillardLoin ?? 34);
+  camera.far = salle.lointain ?? 60;
+  camera.updateProjectionMatrix();
   camera.position.set(salle.depart.x, OEIL, salle.depart.z);
   etat.yaw = salle.depart.yaw; etat.pitch = (salle.depart.pitch ?? 0) + (innerWidth < innerHeight ? 0.06 : 0); etat.cible = null; etat.glisse = null; etat.parcours = null;
   $('#nomSalle').textContent = D.salles.find((s) => s.id === id)?.nom || '';
@@ -388,6 +406,8 @@ function resoudre(x, z) {
       const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz);
       if (d < o.r) { const k2 = o.r / (d || 1e-3); x = o.x + dx * k2; z = o.z + dz * k2; }
     }
+    // une salle dont le sol n'est pas un simple rectangle (la cour) ajoute ses propres contraintes
+    if (salle.contraindre) ({ x, z } = salle.contraindre(x, z));
   }
   return { x, z };
 }
@@ -463,8 +483,8 @@ function toucher(x, y) {
   if (!h) return;
   const a = h.object.userData.action;
   if (a?.type === 'case') ouvrirDepuisMur(a.jour);
-  else if (a?.type === 'porte') toucherPorte();
-  else if (a?.type === 'retour') passerLaPorte(-1);
+  else if (a?.type === 'porte') toucherPorte(a.porte || salle.porte);
+  else if (a?.type === 'retour') toucherPorte(a.porte || salle.porteRetour);
   else if (a?.type === 'livre') allerVersLivre();
   else if (a?.type === 'objet') a.toucher?.(h);
   else if (h.object.userData.sol) { etat.glisse = null; etat.cible = resoudre(h.point.x, h.point.z); }
@@ -485,7 +505,8 @@ function ouvrirDepuisMur(j) {
   demanderPleinEcran();
   sequenceEnCours = true;
   // on recule davantage sur un téléphone en hauteur, pour voir toute la case s'ouvrir
-  const recul = innerWidth < innerHeight ? 2.7 : 1.8;
+  // (une grande case haut placée, comme la 24 de la cour, donne sa propre distance)
+  const recul = (c.reculOuverture || 1.8) * (innerWidth < innerHeight ? 1.5 : 1);
   const arret = {
     x: c.position.x + c.normale.x * recul, z: c.position.z + c.normale.z * recul,
     yaw: c.arret.yaw, pitch: Math.atan2(c.position.y - OEIL, recul)
@@ -500,11 +521,19 @@ function ouvrirDepuisMur(j) {
   }, 0.6);
 }
 
-function toucherPorte() {
-  const p = salle.porte;
+// Toucher une porte. Une porte peut donner son propre message quand elle est fermée (p.messageFerme),
+// et jouer une petite scène avant qu'on la passe (p.avantPassage() renvoie vrai s'il faut la retoucher ensuite).
+function toucherPorte(p) {
+  if (!p || sequenceEnCours) return;
   if (!p.versSalle) { allerA(p.arret); toast('Cette porte ne mène nulle part… pour l\'instant.'); return; }
-  if (!estOuverte(p.jour)) { allerA(p.arret); toast(`Cette porte s'ouvrira le ${p.jour} décembre.`); return; }
-  passerLaPorte(1);
+  if (p.jour && !estOuverte(p.jour)) {
+    allerA(p.arret);
+    const m = typeof p.messageFerme === 'function' ? p.messageFerme(p.jour) : p.messageFerme;
+    toast(m || `Cette porte s'ouvrira le ${p.jour} décembre.`);
+    return;
+  }
+  if (p.avantPassage?.()) return;
+  passerLaPorte(p);
 }
 
 // Point devant une porte, côté salle, à une distance d (regard tourné vers la salle)
@@ -513,16 +542,18 @@ function devantPorte(p, d) {
   return { x: g.position.x + Math.sin(ry) * d, z: g.position.z + Math.cos(ry) * d, yaw: ry + Math.PI, pitch: 0.02 };
 }
 
-// Charge une salle et y place le visiteur.
-// par 'avant' : on arrive de la salle précédente (par la porte de retour, jusqu'à l'entrée) ;
-// par 'arriere' : on revient de la salle suivante (par sa porte, qui se referme derrière nous) ;
-// sinon : au point de départ de la salle.
-async function arriverDans(id, par) {
+// Charge une salle et y place le visiteur, devant la porte qui mène à la salle d'où il vient (depuis).
+// Si aucune porte n'y mène (saut par la vue simple), on se règle sur l'ordre des salles :
+// sens 1 : on arrive par la porte de retour (jusqu'à l'entrée) ; sens -1 : par la porte vers la salle suivante.
+// Sinon : au point de départ de la salle.
+async function arriverDans(id, depuis = '', sens = 0) {
   try { localStorage.setItem(CLE_SALLE + id, '1'); } catch { /* rien */ }
   await chargerSalle(id);
-  const porte = par === 'avant' ? salle.porteRetour : par === 'arriere' ? salle.porte : null;
-  const arrivee = par === 'avant' ? salle.entree || (porte && devantPorte(porte, 2.2)) : porte ? devantPorte(porte, 2.2) : null;
-  if (!arrivee) return;
+  let porte = depuis ? salle.toutesPortes.find((q) => q.versSalle === depuis) : null;
+  if (!porte) porte = sens > 0 ? salle.porteRetour : sens < 0 ? salle.porte : null;
+  if (!porte) return;
+  const parRetour = porte === salle.porteRetour;
+  const arrivee = porte.arrivee || (parRetour && salle.entree) || devantPorte(porte, 2.2);
   if (porte?.parcours && !MOUVEMENT_REDUIT) {
     // la porte par laquelle on arrive a un chemin derrière elle (escalier, passage secret…) :
     // on le parcourt à l'envers jusque dans la salle, puis la porte se referme derrière nous
@@ -534,7 +565,7 @@ async function arriverDans(id, par) {
     suivreParcours(pts, porte.parcours.duree * 0.85, () => { porte.cible = 0; });
   } else if (porte && !MOUVEMENT_REDUIT) {
     // on sort de l'embrasure de la porte, qui se referme derrière nous
-    const s = devantPorte(porte, 0.9);
+    const s = porte.seuil || devantPorte(porte, 0.9);
     camera.position.set(s.x, OEIL, s.z);
     etat.yaw = arrivee.yaw; etat.pitch = arrivee.pitch ?? 0;
     porte.ouverture = 1; porte.cible = 1;
@@ -546,10 +577,11 @@ async function arriverDans(id, par) {
 }
 
 // La porte s'ouvre, on la traverse, et la salle voisine se charge de l'autre côté.
-// sens 1 : vers la salle suivante ; sens -1 : retour à la salle précédente.
-function passerLaPorte(sens = 1) {
-  const p = sens > 0 ? salle.porte : salle.porteRetour;
+// quelle : une porte de la salle, ou 1 (vers la salle suivante) / -1 (retour à la salle précédente).
+function passerLaPorte(quelle = 1) {
+  const p = typeof quelle === 'object' ? quelle : quelle > 0 ? salle.porte : salle.porteRetour;
   if (!p || sequenceEnCours) return;
+  const sens = p === salle.porteRetour ? -1 : 1;
   if (!p.versSalle) { allerA(p.arret); return; }
   sequenceEnCours = true;
   allerA(p.arret, () => {
@@ -561,8 +593,9 @@ function passerLaPorte(sens = 1) {
         return;
       }
       const fondu = $('#fondu');
+      const depuis = salle.id;
       const arrivee = async () => {
-        await arriverDans(p.versSalle, sens > 0 ? 'avant' : 'arriere');
+        await arriverDans(p.versSalle, depuis, sens);
         fondu.classList.remove('actif');
         sequenceEnCours = false;
       };
@@ -590,7 +623,7 @@ async function allerDansSalle(id) {
   fondu.classList.add('actif');
   await new Promise((r) => setTimeout(r, MOUVEMENT_REDUIT ? 50 : 800));
   const avant = D.salles.findIndex((s) => s.id === id) > D.salles.findIndex((s) => s.id === salle.id);
-  await arriverDans(id, avant ? 'avant' : 'arriere');
+  await arriverDans(id, salle.id, avant ? 1 : -1);
   fondu.classList.remove('actif');
   sequenceEnCours = false;
 }
@@ -1101,12 +1134,22 @@ async function demarrer() {
   // - le premier jour d'une salle (ex. le 8), on démarre dans la précédente et il faut passer la porte soi-même ;
   // - les jours suivants (ex. le 9, le 10), on apparaît directement dans la nouvelle salle.
   // Le livre de Père Blaise ne s'ouvre au démarrage que dans la première salle (la Table ronde).
+  // - une salle peut dire où l'on démarre son premier jour (departPremierJour), quand ce n'est pas la salle
+  //   précédente de la liste (ex. le 17, labo de Merlin : on part de la salle du trône et on traverse la cour) ;
+  // - la salle « du jour » est celle dont la première case est la plus récente déjà ouverte.
   const ordre = D.salles.map((x) => x.id).filter((id) => CONSTRUCTEURS[id]);
   let depart = ordre[0] || Object.keys(CONSTRUCTEURS)[0];
-  let premierJourDepart = 0;
-  for (const s of D.salles) if (CONSTRUCTEURS[s.id] && estOuverte(s.jours[0])) { depart = s.id; premierJourDepart = s.jours[0]; }
+  let premierJourDepart = 0, sDepart = null;
+  for (const s of D.salles) {
+    if (!CONSTRUCTEURS[s.id] || !s.jours?.length || !estOuverte(s.jours[0])) continue;
+    if (s.jours[0] >= premierJourDepart) { depart = s.id; premierJourDepart = s.jours[0]; sDepart = s; }
+  }
   const i = ordre.indexOf(depart);
-  if (i > 0 && jourDuCalendrier() === premierJourDepart) { cinematiquePorte = true; depart = ordre[i - 1]; }
+  if (jourDuCalendrier() === premierJourDepart) {
+    const veille = sDepart?.departPremierJour;
+    if (veille && CONSTRUCTEURS[veille]) { cinematiquePorte = true; depart = veille; }
+    else if (!veille && i > 0) { cinematiquePorte = true; depart = ordre[i - 1]; }
+  }
   const avecLivre = !renderer || depart === ordre[0];
   if (!avecLivre) {
     $('#livre').hidden = true;

@@ -22,11 +22,13 @@ export function normale(rotY) { return new THREE.Vector3(Math.sin(rotY), 0, Math
 
 // Une case du calendrier : une petite fenêtre au mur, fermée par deux volets peints
 const BOIS_VOLET = new THREE.MeshStandardMaterial({ color: 0x4a2e18, roughness: 0.85 });
-export function creerCase(jour, x, z, rotY, { hauteur = 2.0, recul = 1.7 } = {}) {
+// echelle : une case plus grande que les autres (la 24, sur la façade de la cour) ; hauteur reste en mètres.
+export function creerCase(jour, x, z, rotY, { hauteur = 2.0, recul = 1.7, echelle = 1 } = {}) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
-  const W = 1.3, Hc = 0.95, cy = hauteur;
+  g.scale.setScalar(echelle);
+  const W = 1.3, Hc = 0.95, cy = hauteur / echelle;
 
   // fond de la case : lueur, puis GIF ou réplique une fois révélée au mur
   const ecran = new THREE.Mesh(new THREE.PlaneGeometry(W, Hc), new THREE.MeshBasicMaterial({ map: T.lueur() }));
@@ -78,9 +80,10 @@ export function creerCase(jour, x, z, rotY, { hauteur = 2.0, recul = 1.7 } = {})
     groupe: g, ecran, plaque, halo, jour, action,
     volets: [pivotG, pivotD], matsVolets: [matG, matD],
     ouverture: 0, cible: 0, lumiere: 0, lumiereCible: 0,
-    position: new THREE.Vector3(x, cy, z).addScaledVector(n, 0.05),
+    position: new THREE.Vector3(x, hauteur, z).addScaledVector(n, 0.05 * echelle),
     normale: n,
-    arret: { x: x + n.x * recul, z: z + n.z * recul, yaw: rotY, pitch: Math.atan2(cy - 1.65, recul) },
+    arret: { x: x + n.x * recul, z: z + n.z * recul, yaw: rotY, pitch: Math.atan2(hauteur - 1.65, recul) },
+    reculOuverture: echelle > 1 ? recul : 0,
     cadreRatio: W / Hc,
     coins() {
       g.updateMatrixWorld(true);

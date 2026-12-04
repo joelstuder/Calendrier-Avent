@@ -1,0 +1,424 @@
+// Les scénettes de la cour (personnages originaux ; c'est l'extrait sonore, fourni par Joel, qui fait le personnage).
+//  - Devant la chapelle, selon le jour : les jours pairs, le jeu du caillou (« Mordu ! ») ; les jours impairs,
+//    l'un des deux gaillards se soulage contre le mur de la chapelle, le moine surgit, ils détalent, il leur court
+//    après en lançant des cailloux et s'arrête devant le visiteur : « On pisse pas contre les murs de la chapelle,
+//    c'est clair ? » (c'est la même paire : on ne voit jamais deux fois les mêmes).
+//  - La baliste de Léodagan (un seigneur original) : il la contemple, son plan à la main, et nous parle quand on
+//    approche ; deux charpentiers y donnent des coups de maillet du 14 au 18.
+//  - Le maître d'armes entraîne un chevalier ; quand on passe, il pointe son épée vers nous et lance une insulte
+//    tirée au sort (jamais deux fois la même de suite).
+//  - Des poules qui picorent et s'éparpillent quand on traverse leur groupe ; deux gardes à la Grande Porte.
+// Les sons (medias/cour-*.mp3) seront fournis par Joel : tant qu'ils manquent, les scènes se jouent sans son.
+import * as THREE from 'three';
+import * as P from './courPlan.js';
+import * as CT from './courTextures.js';
+import { creerRegisseur } from './regisseur.js';
+import { creerFigurant, creerPoule, epee, maillet, parcheminTenu, caillou } from './figurants.js';
+import { creerGarde } from './gens.js';
+import { rng } from '../textures.js';
+
+const PI = Math.PI;
+export const SONS = {
+  mordu: 'medias/cour-mordu.mp3',
+  chapelle: 'medias/cour-chapelle.mp3',
+  baliste1: 'medias/cour-baliste-1.mp3',
+  baliste2: 'medias/cour-baliste-2.mp3',
+  maitre: [1, 2, 3, 4, 5].map((k) => `medias/cour-maitre-armes-${k}.mp3`)
+};
+
+const cap = (dx, dz) => Math.atan2(-dx, -dz);                 // orientation d'un personnage qui regarde vers (dx, dz)
+function angleVers(a, b, k) { const d = ((b - a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; return a + d * k; }
+const lisse = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+const entre = (t, a, b) => lisse((t - a) / (b - a));
+
+// Un personnage qui se déplace le long d'un chemin (il se tourne dans le sens de la marche)
+function acteur(f, x, z, ry) {
+  const a = {
+    f, x, z, ry, chemin: null, ph: Math.random() * 6, vitesse: 0,
+    placer() { f.groupe.position.set(a.x, 0, a.z); f.groupe.rotation.y = a.ry; },
+    suivre(pts, v, fin) { a.chemin = { pts, i: 0, v, fin }; },
+    avancer(dt) {
+      a.vitesse = 0;
+      if (!a.chemin) return false;
+      const c = a.chemin, p = c.pts[c.i];
+      const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz), pas = c.v * dt;
+      if (d > 1e-3) a.ry = angleVers(a.ry, cap(dx, dz), Math.min(1, dt * 9));
+      if (d <= pas) { a.x = p.x; a.z = p.z; c.i++; if (c.i >= c.pts.length) { a.chemin = null; c.fin?.(); } }
+      else { a.x += (dx / d) * pas; a.z += (dz / d) * pas; }
+      a.vitesse = c.v; a.ph += dt * c.v * 3.3;
+      return true;
+    }
+  };
+  a.placer();
+  return a;
+}
+
+// Cailloux lancés (une petite réserve réutilisée)
+function reserveCailloux(add, n = 6) {
+  const liste = [];
+  for (let i = 0; i < n; i++) { const m = caillou(0.045); m.visible = false; add(m); liste.push({ m, vol: null, sol: 0 }); }
+  return {
+    lancer(de, vers, duree = 0.9, hauteur = 1.4) {
+      const c = liste.find((q) => !q.vol && !q.m.visible) || liste[0];
+      c.vol = { de: de.clone(), vers: vers.clone(), t: 0, duree, hauteur }; c.m.visible = true; return c;
+    },
+    animer(dt) {
+      for (const c of liste) {
+        if (c.vol) {
+          const v = c.vol; v.t += dt;
+          const k = Math.min(1, v.t / v.duree);
+          c.m.position.lerpVectors(v.de, v.vers, k); c.m.position.y += Math.sin(k * PI) * v.hauteur;
+          c.m.rotation.x += dt * 9; c.m.rotation.z += dt * 7;
+          if (k >= 1) { c.vol = null; c.sol = 6; }
+        } else if (c.m.visible) { c.sol -= dt; if (c.sol <= 0) c.m.visible = false; }
+      }
+    }
+  };
+}
+
+export function construireScenes({ add, moteur, jour, chapelle, objets }) {
+  const reg = creerRegisseur(moteur);
+  const anim = [];
+  const rectangles = [], obstacles = [];
+  const visiteur = () => moteur?.visiteur?.() || { x: 0, z: 0, yaw: 0 };
+  const occupe = () => !!moteur?.occupe?.();
+  const jouer = (url) => moteur?.jouer?.(url);
+  const cailloux = reserveCailloux(add);
+  anim.push((t, dt) => cailloux.animer(dt));
+  const mainMonde = (f, s) => { const v = new THREE.Vector3(); f.bras[s].main.getWorldPosition(v); return v; };
+
+  // ── Les deux gaillards (personnages originaux) et le moine ──
+  const gros = creerFigurant({ vetement: 0x5a6a3e, jambe: 0x4a3a2a, peau: 0xd8a888, cheveux: 0x5a3a20, coiffe: 'hirsute', barbe: 'chaume', carrure: 1.2, ventre: 0.3, taille: 1.02, longueur: 0.5, phase: 0.7 });
+  const maigre = creerFigurant({ vetement: 0x9a7a44, jambe: 0x5a4a38, peau: 0xe0b498, cheveux: 0xc8a060, coiffe: 'raide', carrure: 0.9, taille: 1.04, longueur: 0.55, manche: 0.35, phase: 2.1 });
+  add(gros.groupe); add(maigre.groupe);
+
+  const C = P.CHAPELLE;
+  const xPorte = C.xPorte, zSeuil = C.z1 + 0.9;
+  // la porte de la chapelle s'ouvre quand le moine sort, et se referme derrière lui
+  let porteK = 0;
+  const chapelleOuverture = (scene) => {
+    const cible = scene && ['sort', 'chasse', 'lecon', 'rentre'].includes(scene.etape) ? 1 : 0;
+    porteK += (cible - porteK) * 0.12;
+    chapelle?.ouvrir?.(porteK);
+  };
+
+  if (jour % 2 === 0 || jour >= 24) {
+    // ════ Jeu du caillou ════
+    // le lanceur à l'ouest, la ligne tracée dans la terre à l'est (on les voit de profil en arrivant du sud)
+    const LIGNE = { x: -8.6, z: -5.7 };
+    const ligne = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 1.9), new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.75, depthWrite: false }));
+    ligne.rotation.x = -PI / 2; ligne.position.set(LIGNE.x, 0.025, LIGNE.z); ligne.renderOrder = 2; add(ligne);
+    const A = acteur(gros, -12.0, -5.4, cap(1, -0.05)), B = acteur(maigre, -9.5, -4.1, cap(-1.2, -0.25));
+    obstacles.push({ x: A.x, z: A.z, r: 0.55 }, { x: B.x, z: B.z, r: 0.5 });
+    const caillouMain = caillou(0.04); gros.bras[1].main.add(caillouMain);
+    let tLancer = 2, cible = null, mordu = -99, enJeu = false, sonMordu = -99;
+    const lancer = (t, exact) => {
+      tLancer = t; enJeu = exact;
+      const r = Math.random();
+      cible = new THREE.Vector3(exact ? LIGNE.x : LIGNE.x + (r < 0.5 ? -0.5 - r : 0.4 + r * 0.6), 0.04, LIGNE.z + (Math.random() - 0.5) * 1.2);
+    };
+    reg.ajouter({
+      nom: 'caillou', x: -10.4, z: -5.2, rayon: 11, cone: 0.6, pause: 35,
+      jouer(t) { lancer(t, true); mordu = t + 1.45; sonMordu = t + 1.3; return 5.5; }
+    });
+    anim.push((t, dt) => {
+      if (t - tLancer > 7.5 && !occupe() && reg.enCours?.nom !== 'caillou') lancer(t, false);
+      if (sonMordu > 0 && t >= sonMordu) { sonMordu = -99; jouer(SONS.mordu); }
+      const e = t - tLancer;
+      gros.neutre(); maigre.neutre();
+      // le lanceur : bras droit en arrière, puis lancer par en dessous
+      const k = e < 0.55 ? lisse(e / 0.55) : 0, l = e >= 0.55 && e < 0.85 ? (e - 0.55) / 0.3 : 0;
+      gros.bras[1].epaule.rotation.x = e < 0.55 ? -0.7 * k : e < 0.85 ? -0.7 + 2.0 * l : Math.max(0.05, 1.3 - (e - 0.85) * 2);
+      gros.haut.rotation.x = -0.15 * (k || l);
+      gros.jambes[0].hanche.rotation.x = 0.25 * (e < 1.2 ? 1 : 0); gros.jambes[0].genou.rotation.x = -0.25 * (e < 1.2 ? 1 : 0);
+      caillouMain.visible = e < 0.75 || e > 3;
+      if (e >= 0.75 && e < 0.75 + 0.02 && cible) cailloux.lancer(mainMonde(gros, 1), cible, 0.75, 1.1);
+      // l'autre regarde où ça tombe ; « Mordu ! » quand le caillou touche la ligne
+      maigre.tete.rotation.y = -0.45 + 0.15 * Math.sin(t * 0.4);
+      const m = t - mordu;
+      if (m > 0 && m < 3.4) {
+        const saut = Math.abs(Math.sin(m * 6.5));
+        maigre.corps.position.y = saut * 0.16;
+        for (const s of [-1, 1]) { maigre.bras[s].epaule.rotation.x = 2.3 + 0.2 * Math.sin(m * 13 + s); maigre.bras[s].epaule.rotation.z = s * 0.45; maigre.bras[s].coude.rotation.x = 0.3; }
+        maigre.crier(t);
+        maigre.tete.rotation.x = -0.2;
+        gros.bras[-1].epaule.rotation.x = 2.4 * entre(m, 0.2, 0.6); gros.crier(t, entre(m, 0.2, 0.5));
+      } else if (!enJeu && e > 1.6 && e < 3) {
+        maigre.tete.rotation.y = -0.45 + 0.3 * Math.sin(e * 9);                // non de la tête : raté
+      }
+      if (e > 3 && e < 4.4) gros.accroupi(Math.sin(((e - 3) / 1.4) * PI) * 0.8);   // il ramasse un autre caillou
+      gros.repos(t); maigre.repos(t);
+      A.placer(); B.placer();
+    });
+  } else {
+    // ════ « On pisse pas contre les murs de la chapelle ! » ════
+    const POS_A = { x: -8.1, z: C.z1 + 0.65, ry: 0 }, POS_B = { x: -9.9, z: C.z1 + 2.3, ry: 2.3 };
+    const A = acteur(gros, POS_A.x, POS_A.z, POS_A.ry), B = acteur(maigre, POS_B.x, POS_B.z, POS_B.ry);
+    const moine = creerFigurant({ vetement: 0x2c2826, jambe: 0x2a2420, peau: 0xd4a888, cheveux: 0x4a3828, coiffe: 'tonsure', robe: true, carrure: 1.05, ventre: 0.15, ceinture: 0x8a7a5a, manche: 1, phase: 1.3 });
+    add(moine.groupe);
+    const Mo = acteur(moine, xPorte, C.z1 - 0.6, PI);
+    moine.groupe.visible = false;
+    const caillouMoine = caillou(0.04); moine.bras[1].main.add(caillouMoine);
+    let scene = null;           // { t0, etape, arret }
+    const fuiteA = [{ x: -10.8, z: -5.2 }, { x: -12.4, z: 0.2 }, { x: -11.6, z: 4.4 }, { x: -9.6, z: 6.4 }];
+    const fuiteB = [{ x: -12.0, z: -4.6 }, { x: -13.6, z: 1.0 }, { x: -13.0, z: 5.0 }, { x: -11.0, z: 6.6 }];
+    const retourA = [...fuiteA].reverse().slice(1).concat([{ x: POS_A.x, z: POS_A.z }]);
+    const retourB = [...fuiteB].reverse().slice(1).concat([{ x: POS_B.x, z: POS_B.z }]);
+    reg.ajouter({
+      nom: 'chapelle', x: -7.6, z: C.z1 + 1.6, rayon: 11, cone: 0.65, pause: 45,
+      peut: () => !scene,
+      jouer(t) { scene = { t0: t, etape: 'sort', arret: null, tCri: 0, lances: 0 }; return 10; }
+    });
+    anim.push((t, dt) => {
+      gros.neutre(); maigre.neutre(); moine.neutre();
+      const e = scene ? t - scene.t0 : 0;
+      // la porte de la chapelle
+      chapelleOuverture(scene);
+      if (!scene) {
+        // au repos : l'un face au mur (on devine ce qu'il fait), l'autre fait le guet en sifflotant
+        for (const s of [-1, 1]) { gros.bras[s].epaule.rotation.x = 0.45; gros.bras[s].epaule.rotation.z = s * 0.25; gros.bras[s].coude.rotation.x = 0.7; }
+        gros.tete.rotation.x = 0.35; gros.haut.rotation.x = 0.04 * Math.sin(t * 0.8);
+        maigre.tete.rotation.y = 0.7 * Math.sin(t * 0.5); maigre.bouche.scale.set(0.6, 0.6, 0.45);
+        for (const s of [-1, 1]) { maigre.bras[s].epaule.rotation.x = -0.25; maigre.bras[s].coude.rotation.x = 1.3; maigre.bras[s].epaule.rotation.z = s * 0.25; }
+      } else {
+        const sc = scene;
+        if (sc.etape === 'sort') {
+          // le moine surgit, les deux sursautent et détalent
+          moine.groupe.visible = true;
+          if (!Mo.chemin && e < 0.3) Mo.suivre([{ x: xPorte, z: zSeuil }], 2.4);
+          moine.crier(t, entre(e, 0.3, 0.6));
+          moine.bras[1].epaule.rotation.x = 2.5 * entre(e, 0.3, 0.7);
+          if (e > 0.9) {
+            sc.etape = 'chasse';
+            A.suivre(fuiteA, 4.3); B.suivre(fuiteB, 4.6);
+            // le moine les poursuit… et s'arrête devant le visiteur pour lui faire la leçon
+            const v = visiteur();
+            let dx = Mo.x - v.x, dz = Mo.z - v.z; const d = Math.hypot(dx, dz) || 1;
+            const k = Math.min(1, 2.6 / d);
+            let sx = v.x + dx * k, sz = v.z + dz * k;
+            sx = Math.max(P.XF + 1.5, Math.min(P.XE - 3, sx)); sz = Math.max(C.z1 + 1.2, Math.min(P.ZS - 2, sz));
+            if (d > 14) { sx = Mo.x + (v.x - Mo.x) * 0.55; sz = Mo.z + (v.z - Mo.z) * 0.55; }
+            sc.arret = { x: sx, z: sz };
+            Mo.suivre([{ x: xPorte - 0.8, z: zSeuil + 1.4 }, sc.arret], 3.1, () => { sc.etape = 'lecon'; sc.tCri = t; jouer(SONS.chapelle); });
+          }
+        }
+        if (sc.etape === 'chasse') {
+          // il lance des cailloux en courant
+          if (sc.lances < 2 && e > 1.5 + sc.lances * 0.9) {
+            sc.lances++;
+            const cibleV = new THREE.Vector3((A.x + B.x) / 2 + (Math.random() - 0.5), 0.04, (A.z + B.z) / 2 + 0.6);
+            cailloux.lancer(mainMonde(moine, 1), cibleV, 0.8, 1.6);
+          }
+          const lk = sc.lances < 2 ? Math.sin(((e - 1.5) % 0.9) / 0.9 * PI) : 0;
+          moine.bras[1].epaule.rotation.x = 2.8 - 1.6 * Math.max(0, lk);
+          moine.crier(t, 0.6);
+        }
+        if (sc.etape === 'lecon') {
+          // face au visiteur, le poing levé
+          const v = visiteur(), c = t - sc.tCri;
+          Mo.ry = angleVers(Mo.ry, cap(v.x - Mo.x, v.z - Mo.z), Math.min(1, dt * 6));
+          moine.bras[1].epaule.rotation.x = 2.15 + 0.22 * Math.sin(c * 11); moine.bras[1].epaule.rotation.z = 0.3; moine.bras[1].coude.rotation.x = 0.75 + 0.2 * Math.sin(c * 11);
+          moine.bras[-1].epaule.rotation.x = 0.5; moine.bras[-1].coude.rotation.x = 1.4;
+          moine.crier(t);
+          moine.haut.rotation.x = -0.12;
+          if (c > 3.8) {
+            sc.etape = 'rentre';
+            Mo.suivre([{ x: xPorte, z: zSeuil + 0.4 }, { x: xPorte, z: C.z1 - 0.6 }], 1.5, () => { sc.etape = 'attente'; sc.tAtt = t; moine.groupe.visible = false; });
+          }
+        }
+        if (sc.etape === 'attente' && t - sc.tAtt > 3.5) {
+          sc.etape = 'reviennent';
+          A.suivre(retourA, 1.3, () => { A.ry = POS_A.ry; }); B.suivre(retourB, 1.25, () => { B.ry = POS_B.ry; });
+        }
+        if (sc.etape === 'reviennent' && !A.chemin && !B.chemin) scene = null;
+        // en fuite, ils regardent derrière eux
+        if (sc.etape === 'chasse' && A.chemin) gros.tete.rotation.y = 0.6 * Math.sin(t * 3);
+      }
+      for (const [act, f] of [[A, gros], [B, maigre], [Mo, moine]]) {
+        if (act.avancer(dt)) f.pas(act.ph, act.chemin?.v > 2.5 ? 2 : 1);
+        else f.repos(t);
+        act.placer();
+      }
+      if (scene?.etape === 'lecon') { moine.jambes.forEach((j) => { j.hanche.rotation.x = 0; j.genou.rotation.x = 0; }); }
+    });
+    obstacles.push({ x: POS_A.x, z: POS_A.z, r: 0.5 }, { x: POS_B.x, z: POS_B.z, r: 0.5 });
+  }
+
+  // ── La baliste de Léodagan : le seigneur, son plan ; les charpentiers (14 au 18) ──
+  {
+    const { posBaliste: pb, finie, coincee } = objets;
+    const L = creerFigurant({ vetement: 0x2e4a3a, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x2a1c14, coiffe: 'court', carrure: 1.12, robe: true, col: 0x4a3420, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 });
+    add(L.groupe);
+    const pos = coincee ? { x: 8.4, z: 1.9 } : { x: 6.4, z: 8.6 };
+    const cible = { x: pb.x, z: pb.z };
+    const La = acteur(L, pos.x, pos.z, cap(cible.x - pos.x, cible.z - pos.z));
+    const plan = parcheminTenu(CT.planBaliste());
+    if (!coincee) L.bras[1].main.add(plan);
+    obstacles.push({ x: pos.x, z: pos.z, r: 0.6 });
+    let parle = -99;
+    reg.ajouter({
+      nom: 'leodagan', x: pos.x, z: pos.z, rayon: 9, cone: 0.6, pause: 40,
+      jouer(t) { parle = t; jouer(coincee ? SONS.baliste2 : SONS.baliste1); return 5; }
+    });
+    const ryBase = La.ry;
+    anim.push((t, dt) => {
+      L.neutre();
+      const p = t - parle, enParle = p >= 0 && p < 4.6;
+      const v = visiteur();
+      const versV = cap(v.x - La.x, v.z - La.z);
+      La.ry = angleVers(La.ry, enParle ? versV : ryBase, Math.min(1, dt * 3));
+      if (!coincee) {
+        // il tient son plan, le consulte, regarde la machine
+        L.bras[1].epaule.rotation.x = 0.85; L.bras[1].coude.rotation.x = 0.9; L.bras[1].epaule.rotation.z = 0.15;
+        L.bras[-1].epaule.rotation.x = 0.75; L.bras[-1].coude.rotation.x = 1.0; L.bras[-1].epaule.rotation.z = -0.3;
+        L.tete.rotation.x = (Math.sin(t * 0.35) > 0.3 ? 0.45 : -0.05);
+      } else {
+        // poings sur les hanches devant la machine coincée
+        for (const s of [-1, 1]) { L.bras[s].epaule.rotation.x = -0.25; L.bras[s].epaule.rotation.z = s * 0.75; L.bras[s].coude.rotation.x = 1.6; L.bras[s].coude.rotation.z = 0; }
+        L.tete.rotation.x = -0.15;
+      }
+      if (enParle) {
+        L.parler(t);
+        L.bras[-1].epaule.rotation.x = 1.2 + 0.25 * Math.sin(p * 4); L.bras[-1].epaule.rotation.z = -0.6; L.bras[-1].coude.rotation.x = 0.5;
+        L.tete.rotation.x = -0.05;
+      }
+      L.repos(t); La.placer();
+    });
+
+    if (!finie) {
+      // les charpentiers, au maillet
+      const cs = Math.cos(pb.ry), sn = Math.sin(pb.ry), k = 1.25;
+      const monde = (lx, lz) => ({ x: pb.x + (lx * cs + lz * sn) * k, z: pb.z + (-lx * sn + lz * cs) * k });
+      const postes = jour <= 14
+        ? [{ p: { x: 12.0, z: 9.9 }, genou: true, vers: { x: 13.2, z: 8.4 } }, { p: { x: 14.6, z: 7.1 }, genou: false, vers: { x: 13.2, z: 8.4 } }]
+        : [{ p: monde(2.4, -2.3), genou: true, vers: monde(2.4, -1.2) }, { p: monde(-1.4, 2.1), genou: false, vers: monde(-1.4, 1.1) }];
+      const habits = [
+        { vetement: 0xb0a088, jambe: 0x4a4034, peau: 0xc89474, cheveux: 0x3a2a1a, coiffe: 'coif', barbe: 'courte', tablier: true, manche: 0.3, carrure: 1.05, phase: 0.2 },
+        { vetement: 0x7a5a3a, jambe: 0x3e3428, peau: 0xdcaa88, cheveux: 0x6a4224, coiffe: 'court', tablier: true, manche: 0.3, carrure: 1.0, phase: 1.9 }
+      ];
+      postes.forEach((po, i) => {
+        const c = creerFigurant(habits[i]); add(c.groupe);
+        const m = maillet(); m.rotation.x = 0.6; c.bras[1].main.add(m);
+        const a = acteur(c, po.p.x, po.p.z, cap(po.vers.x - po.p.x, po.vers.z - po.p.z));
+        obstacles.push({ x: po.p.x, z: po.p.z, r: 0.55 });
+        const per = 0.85 + i * 0.12, dec = i * 0.37;
+        anim.push((t) => {
+          c.neutre();
+          if (po.genou) c.genouATerre(1);
+          const ph = ((t + dec) % per) / per;
+          // lever le maillet, puis frapper d'un coup sec
+          const lev = ph < 0.65 ? lisse(ph / 0.65) : 1 - lisse((ph - 0.65) / 0.12);
+          c.bras[1].epaule.rotation.x = (po.genou ? 0.7 : 0.95) + 1.35 * lev; c.bras[1].coude.rotation.x = 0.35 + 0.7 * lev;
+          c.bras[-1].epaule.rotation.x = po.genou ? 0.9 : 1.05; c.bras[-1].coude.rotation.x = 0.55; c.bras[-1].epaule.rotation.z = -0.15;
+          c.tete.rotation.x = 0.35;
+          c.repos(t, 0.5); a.placer();
+        });
+      });
+    }
+  }
+
+  // ── Le maître d'armes et son élève, dans la lice ──
+  {
+    const M1 = creerFigurant({ mat: 'matelasse', vetement: 0x5a6070, jambe: 0x2a2a2a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x1a1210, coiffe: 'chauve', barbe: 'courte', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 });
+    const E = creerFigurant({ mat: 'tissu', vetement: 0x2a3e6a, jambe: 0x3a342c, peau: 0xe0b090, cheveux: 0x7a4a22, coiffe: 'court', carrure: 1.05, longueur: 0.5, manche: 1, gants: true, phase: 2.6 });
+    add(M1.groupe); add(E.groupe);
+    const e1 = epee(), e2 = epee();
+    M1.bras[1].main.add(e1); E.bras[1].main.add(e2);
+    const pM = { x: -5.6, z: 11.3 }, pE = { x: -3.5, z: 11.0 };
+    const Am = acteur(M1, pM.x, pM.z, cap(pE.x - pM.x, pE.z - pM.z)), Ae = acteur(E, pE.x, pE.z, cap(pM.x - pE.x, pM.z - pE.z));
+    obstacles.push({ x: pM.x, z: pM.z, r: 0.7 }, { x: pE.x, z: pE.z, r: 0.7 });
+    const ryM = Am.ry;
+    let insulte = -99, derniere = -1;
+    reg.ajouter({
+      nom: 'maitre', x: -4.5, z: 11.2, rayon: 14, cone: 0.6, pause: 25,
+      jouer(t) {
+        insulte = t;
+        let k; do { k = Math.floor(Math.random() * SONS.maitre.length); } while (k === derniere && SONS.maitre.length > 1);
+        derniere = k; jouer(SONS.maitre[k]);
+        return 4;
+      }
+    });
+    anim.push((t, dt) => {
+      M1.neutre(); E.neutre();
+      const i = t - insulte, enInsulte = i >= 0 && i < 3.6;
+      const v = visiteur();
+      Am.ry = angleVers(Am.ry, enInsulte ? cap(v.x - Am.x, v.z - Am.z) : ryM, Math.min(1, dt * 4));
+      // garde de base : épée tenue devant, pointe en l'air
+      const garde = (f, e) => { f.bras[1].epaule.rotation.x = 1.0; f.bras[1].coude.rotation.x = 0.55; f.bras[-1].epaule.rotation.x = 0.4; f.bras[-1].coude.rotation.x = 1.2; e.rotation.set(-0.5, 0, 0); f.jambes[0].hanche.rotation.x = 0.3; f.jambes[1].hanche.rotation.x = -0.25; f.jambes[0].genou.rotation.x = -0.25; f.jambes[1].genou.rotation.x = -0.2; f.corps.position.y = -0.03; };
+      garde(M1, e1); garde(E, e2);
+      if (enInsulte) {
+        // il pointe son épée vers nous
+        M1.bras[1].epaule.rotation.x = 1.5; M1.bras[1].coude.rotation.x = 0.05; e1.rotation.set(-PI / 2 + 0.1, 0, 0);
+        M1.crier(t); M1.tete.rotation.x = -0.1;
+        E.bras[1].epaule.rotation.x = 0.4; e2.rotation.set(-0.2, 0, 0);
+      } else {
+        // assaut : l'un attaque (coup de taille), l'autre pare, puis on échange
+        const c = (t % 2.8) / 2.8, qui = c < 0.5 ? 0 : 1, k = (c % 0.5) / 0.5;
+        const [att, par, ea, ep] = qui === 0 ? [M1, E, e1, e2] : [E, M1, e2, e1];
+        const s = Math.sin(k * PI);
+        att.bras[1].epaule.rotation.x = 1.0 + 1.3 * (k < 0.45 ? lisse(k / 0.45) : 1 - lisse((k - 0.45) / 0.25));
+        att.bras[1].epaule.rotation.z = 0.5 * s; ea.rotation.set(-0.5 - 0.6 * s, 0, 0.3 * s);
+        att.haut.rotation.y = -0.25 * s; att.jambes[0].hanche.rotation.x = 0.3 + 0.25 * s;
+        par.bras[1].epaule.rotation.x = 1.0 + 0.9 * s; par.bras[1].coude.rotation.x = 0.55 + 0.5 * s; ep.rotation.set(-0.5, 0.0, 1.3 * s);
+        par.haut.rotation.x = 0.1 * s;
+      }
+      M1.repos(t, 0.5); E.repos(t, 0.5); Am.placer(); Ae.placer();
+    });
+  }
+
+  // ── Les poules ──
+  {
+    const R = { x0: 1.0, x1: 11.0, z0: -11.4, z1: -5.6 };
+    const r = rng(19);
+    const poules = [];
+    const plumes = [0xece2d0, 0x9a5a2a, 0xece2d0, 0x3a2a22, 0xc8884a];
+    for (let i = 0; i < 5; i++) {
+      const p = creerPoule({ plumage: plumes[i], phase: i * 1.7 });
+      const x = R.x0 + r() * (R.x1 - R.x0), z = R.z0 + r() * (R.z1 - R.z0);
+      p.groupe.position.set(x, 0, z); add(p.groupe);
+      poules.push({ p, x, z, ry: r() * 6, cible: null, attente: r() * 3, fuite: 0, picore: 0 });
+    }
+    anim.push((t, dt) => {
+      const v = visiteur();
+      for (const q of poules) {
+        const dv = Math.hypot(q.x - v.x, q.z - v.z);
+        let vit = 0, ailes = 0;
+        if (dv < 3.0) {
+          // elle s'enfuit en battant des ailes
+          const dx = (q.x - v.x) / (dv || 1), dz = (q.z - v.z) / (dv || 1);
+          q.cible = { x: Math.max(R.x0, Math.min(R.x1, q.x + dx * 3 + (r() - 0.5))), z: Math.max(R.z0 - 1.5, Math.min(R.z1 + 2, q.z + dz * 3 + (r() - 0.5))) };
+          q.fuite = 0.9;
+        }
+        if (q.cible) {
+          const dx = q.cible.x - q.x, dz = q.cible.z - q.z, d = Math.hypot(dx, dz);
+          vit = q.fuite > 0 ? 3.2 : 0.55;
+          if (d < 0.05) { q.cible = null; q.attente = 1.5 + r() * 4; }
+          else { const pas = Math.min(d, vit * dt); q.x += (dx / d) * pas; q.z += (dz / d) * pas; q.ry = angleVers(q.ry, cap(dx, dz), Math.min(1, dt * 10)); }
+        } else {
+          q.attente -= dt;
+          if (q.attente <= 0) q.cible = { x: R.x0 + r() * (R.x1 - R.x0), z: R.z0 + r() * (R.z1 - R.z0) };
+        }
+        if (q.fuite > 0) { q.fuite -= dt; ailes = 1; }
+        q.picore = !q.cible ? (Math.sin(t * 2.3 + q.ry * 3) > 0.2 ? 1 : 0) : 0;
+        q.p.poser(t, { picore: q.picore, vitesse: q.cible ? vit / 3 : 0, ailes });
+        q.p.groupe.position.set(q.x, 0, q.z); q.p.groupe.rotation.y = q.ry;
+      }
+    });
+  }
+
+  // ── Deux gardes à la Grande Porte (côté cour) ──
+  {
+    const ecu = CT.ecuK();
+    for (const [z, ph, peau] of [[-3.5, 0.6, 0xd2a07e], [3.5, 2.7, 0xc08a68]]) {
+      const g = creerGarde({ phase: ph, peau, dessinTabard: ecu });
+      g.groupe.position.set(P.PORTE_G.x - 1.0, 0, z); g.groupe.rotation.y = PI / 2; add(g.groupe);
+      anim.push((t) => g.animer(t));
+      obstacles.push({ x: P.PORTE_G.x - 1.0, z, r: 0.6 });
+    }
+  }
+
+  return {
+    regisseur: reg, rectangles, obstacles,
+    animer(t, dt) { reg.animer(t); for (const f of anim) f(t, dt); }
+  };
+}

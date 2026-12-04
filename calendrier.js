@@ -16,6 +16,10 @@
 //
 //  salles : dans l'ordre de la visite. Chaque porte mène à la salle
 //           suivante de cette liste et s'ouvre à son premier jour.
+//           ouverture : (facultatif) jour où l'on peut entrer dans la salle,
+//                       s'il est avant sa première case (la cour : le 14).
+//           departPremierJour : (facultatif) salle où l'on démarre le premier
+//                       jour de cette salle, si ce n'est pas la précédente.
 //
 //  decor : répliques affichées sur les parchemins aux murs.
 //          Choisir des répliques qui ne sont PAS dans le calendrier
@@ -33,10 +37,11 @@ window.CALENDRIER = {
     { id: "salle-a-manger", nom: "La salle à manger",          jours: [8, 9, 10] },
     { id: "chambre-du-roi", nom: "La chambre du roi",          jours: [11, 12, 13] },
     { id: "salle-du-trone", nom: "La salle du trône",          jours: [14, 15, 16] },
-    // provisoire : la cour (carrefour) sera insérée ici par la conversation Mécanique
-    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19] },
-    { id: "taverne",        nom: "La taverne",                 jours: [20, 21, 22, 23] },
-    { id: "cour-enneigee",  nom: "La cour sous la neige",      jours: [24] }
+    // la cour : un carrefour (château, labo de Merlin, Grande Porte vers la taverne), ouverte dès le 14 ;
+    // sa case (la 24) se voit dès le 14 ; le 24, on y revient depuis la taverne, sous la neige
+    { id: "cour",           nom: "La cour du château",         jours: [24], ouverture: 14, departPremierJour: "taverne" },
+    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19], departPremierJour: "salle-du-trone" },
+    { id: "taverne",        nom: "La taverne",                 jours: [20, 21, 22, 23] }
   ],
 
   cases: [
