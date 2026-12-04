@@ -57,8 +57,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "C'est passé à ça de la quiquette ! J'ai encore la cicatrice !", personnage: "Perceval", gif: "medias/04.gif", mp3: "medias/04.mp3", mp4: "medias/04.mp4" }
       ] },
-    { jour:  5, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  5, episode: "Livre IV — Dagonet et le cadastre", youtube: "https://www.youtube.com/watch?v=7Sb5xFK6fCE", debut: 0, fin: 0,
+      repliques: [
+        { texte: "C'est un Peigne-Zizi, voilà !", personnage: "Le roi Loth", gif: "medias/05.gif", mp3: "medias/05.mp3", mp4: "medias/05.mp4" }
+      ] },
     { jour:  6, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour:  7, episode: "", youtube: "", debut: 0, fin: 0,
