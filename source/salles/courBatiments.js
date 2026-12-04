@@ -315,7 +315,7 @@ export function construireRemparts({ F, M }) {
 //  herse en grille de fer, vantaux de bois côté cour, bannières au K. Vue des deux côtés.
 // ─────────────────────────────────────────────────────────────
 export function construireGrandePorte({ F, M, add, bannieres }) {
-  const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 12.5, W = G.W, dw = G.demi, dh = G.h;
+  const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 11.5, W = G.W, dw = G.demi, dh = G.h;
   const xc = (xi + xo) / 2, prof = xo - xi;
   const apex = sommetOgive(dw, dh);
   // massif : deux piles et le dessus du passage

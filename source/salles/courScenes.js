@@ -266,7 +266,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const { posBaliste: pb, finie, coincee } = objets;
     const L = creerFigurant({ vetement: 0x2a3e6e, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x15100c, coiffe: 'boucle', carrure: 1.12, robe: true, col: 0x3a2a1c, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 });
     add(L.groupe);
-    const pos = coincee ? { x: 9.2, z: 4.3 } : { x: 6.4, z: 8.6 };
+    const pos = coincee ? { x: 8.4, z: 1.3 } : { x: 6.4, z: 8.6 };
     const cible = { x: pb.x, z: pb.z };
     const La = acteur(L, pos.x, pos.z, cap(cible.x - pos.x, cible.z - pos.z));
     const plan = parcheminTenu(CT.planBaliste());

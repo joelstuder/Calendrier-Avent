@@ -48,7 +48,7 @@ function poteau(F, M, x, z, h, r = 0.08) { F.ajouter(M.boisGris || M.bois, new T
 
 // ── La baliste ──
 // repère : pointe vers +x, roues au sol ; la machine est volontairement énorme (plus haute que l'arche de la Grande Porte)
-export const ECHELLE_BALISTE = 1.75;
+export const ECHELLE_BALISTE = 1.35;   // ≈ 7,5 m de haut, bras écartés sur ≈ 11 m : trop large et trop haute pour l'arche (4,8 × 7 m)
 function construireBaliste(M) {
   const g = new THREE.Group();
   const etapes = [];
@@ -108,7 +108,7 @@ function construireBaliste(M) {
   f.ajouter(FE, new THREE.ConeGeometry(0.16, 0.55, 6), 2.35, 2.43, 0, 0, 0, -PI / 2 + 0.09);
   for (const s of [-1, 1]) f.ajouter(M.linge, new THREE.BoxGeometry(0.5, 0.02, 0.18), -1.2, 2.12, s * 0.09, s * 0.6, 0, 0.09);
   for (const s of etapes) s.f.vers(s.groupe);
-  g.scale.setScalar(ECHELLE_BALISTE);      // ≈ 10 m de haut : nettement plus haute que l'arche de la Grande Porte (7,8 m)
+  g.scale.setScalar(ECHELLE_BALISTE);
   return {
     groupe: g,
     montrer(n) { etapes.forEach((s, i) => { s.groupe.visible = i < n; }); }
@@ -296,11 +296,11 @@ export function construireObjets({ F, M, add, jour, labo }) {
   const finie = jour >= 19;
   const coincee = jour >= 20;
   bal.montrer(coincee || finie ? 5 : etape);
-  const posBal = coincee ? { x: 12.3, z: 0, ry: 0 } : { x: 8.2, z: 3.6, ry: -0.15 };   // coincée : en plein dans l'axe de l'arche, le nez dans le passage
+  const posBal = coincee ? { x: 10.8, z: -2.6, ry: 0 } : { x: 8.2, z: 3.6, ry: -0.15 };   // coincée : plantée devant la moitié sud de l'arche ; on se faufile par le nord
   bal.groupe.position.set(posBal.x, 0, posBal.z); bal.groupe.rotation.y = posBal.ry; add(bal.groupe);
   {
     const cs = Math.cos(posBal.ry), sn = Math.sin(posBal.ry);
-    for (const d of [-5.6, -2.8, 0, 2.8, 5.4]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.7 });
+    for (const d of [-4.3, -2.1, 0.1, 2.3, 4.3]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.15 });
   }
   // tas de poutres (il diminue) — jusqu'au 18
   let poutres = null;
