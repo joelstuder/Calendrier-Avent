@@ -66,8 +66,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "C'est un Peigne-Zizi, voilà !", personnage: "Le roi Loth", gif: "medias/05.gif", mp3: "medias/05.mp3", mp4: "medias/05.mp4" }
       ] },
-    { jour:  6, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  6, episode: "Livre II — Unagi II", youtube: "https://www.youtube.com/watch?v=plarZAiEAj0", debut: 0, fin: 0,
+      repliques: [
+        { texte: "C'est systématiquement débile, mais c'est toujours inattendu. Et ça, c'est très important pour la santé du cigare.", personnage: "Arthur", gif: "medias/06.gif", mp3: "medias/06.mp3", mp4: "medias/06.mp4" }
+      ] },
     { jour:  7, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour:  8, episode: "", youtube: "", debut: 0, fin: 0,
