@@ -70,8 +70,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "C'est systématiquement débile, mais c'est toujours inattendu. Et ça, c'est très important pour la santé du cigare.", personnage: "Arthur", gif: "medias/06.gif", mp3: "medias/06.mp3", mp4: "medias/06.mp4" }
       ] },
-    { jour:  7, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  7, episode: "Livre III — Feue la poule de Guethenoc", youtube: "https://www.youtube.com/watch?v=QtpyG59854k", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Moi, je bondis. Et après, je vous arrive dessus en piqué diagonal !", personnage: "Guethenoc", gif: "medias/07.gif", mp3: "medias/07.mp3", mp4: "medias/07.mp4" }
+      ] },
     { jour:  8, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour:  9, episode: "", youtube: "", debut: 0, fin: 0,
