@@ -74,8 +74,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Moi, je bondis. Et après, je vous arrive dessus en piqué diagonal !", personnage: "Guethenoc", gif: "medias/07.gif", mp3: "medias/07.mp3", mp4: "medias/07.mp4" }
       ] },
-    { jour:  8, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  8, episode: "Livre I — Le Banquet des chefs", youtube: "https://www.youtube.com/watch?v=8meuMSKxna8", debut: 0, fin: 0,
+      repliques: [
+        { texte: "De la viande, de la viande et de la viande. Cuite dans sa graisse.", personnage: "Venec", gif: "medias/08.gif", mp3: "medias/08.mp3", mp4: "medias/08.mp4" }
+      ] },
     { jour:  9, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 10, episode: "", youtube: "", debut: 0, fin: 0,
