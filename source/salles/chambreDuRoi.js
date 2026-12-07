@@ -1,7 +1,9 @@
 // Salle 3 — La chambre du roi (cases 11 à 13)
 // D'après les scènes de lit de la série (plans fixes, le reste est improvisé) : gros blocs de pierre grise,
 // grand lit à tête de lit en planches sombres contre le mur nord, draps de lin blanc, gros oreillers,
-// fourrures rousses et sombres, petite table de chevet nappée de rouge avec bougies, la nuit.
+// fourrures rousses et sombres, petite table de chevet nappée de rouge, torche au mur à côté, la nuit.
+// La table de chevet luit doucement tous les jours : c'est le premier objet du décor qu'on peut toucher
+// (on y lit la liste du roi), il faut que ça se voie.
 // Le roi et la reine (personnages originaux, en tenue de nuit simple) sont au lit : il lit un parchemin,
 // elle boude, bras croisés. Cheminée au mur ouest, fenêtre et clair de lune au mur est, armoire, coffre,
 // tapis, et dans le coin sud-ouest une statue du Discobole (clin d'œil à l'épisode « Le Discobole »).
@@ -15,10 +17,10 @@
 // escalier secret descend jusqu'à une petite arcade fermée par deux bannières rouges, vues de dos et éclairées par
 // derrière : ce sont celles qui cachent le passage, à gauche du trône. Avant ce jour, le lit ne bouge pas. Indices le jour venu, tant que personne n'a trouvé
 // (le temps compté est celui passé dans tout le château ce jour-là, hors livre et épisodes) :
-//   - tout de suite : le côté du lit luit très légèrement, des traces de frottement au sol, et la liste du roi
-//     (table de chevet) a une ligne de plus : déplacer le lit ;
-//   - après 1 min 15 : la liste luit à son tour ;
-//   - après 2 min 30 : le lit grince et tremble de temps en temps, un peu de poussière tombe du mur.
+//   - tout de suite : la table de chevet luit (comme tous les jours), la liste du roi a une ligne de plus
+//     (déplacer le lit), et des traces de frottement apparaissent au sol ;
+//   - après 1 min 15 : le côté du lit se met à luire doucement ;
+//   - après 2 min 30 : il luit plus fort, le lit grince et tremble de temps en temps, un peu de poussière tombe du mur.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, passage as texPassage } from '../textures.js';
@@ -40,7 +42,7 @@ const LISTE = [
   { texte: 'Récupérer 884 charrettes de bouse pour l\'anniversaire de Merlin.' }
 ];
 const LIGNE_DU_LIT = { texte: 'Déplacer le lit avant de partir en voyage\u2011campagne.', note: 'Elle insiste.' };
-const SEUILS = { parchemin: 75, grincement: 150 };            // secondes passées dans le château ce jour-là
+const SEUILS = { lit: 75, grincement: 150 };            // secondes passées dans le château ce jour-là
 const CLE_TROUVE = 'kaamelott-avent-chambre-passage-trouve';
 
 export const ressources = { textures: ['mur', 'sol', 'bois', 'bois-sombre'] };
@@ -221,8 +223,11 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   feu.shadow.mapSize.set(512, 512);
   feu.shadow.bias = -0.002; feu.shadow.normalBias = 0.03;
   feu.shadow.camera.near = 0.3; feu.shadow.camera.far = 12;
-  const chevet = add(new THREE.PointLight(0xffb066, 6.5, 5.5, 1.6));
-  chevet.position.set(XL - 1.45, 1.25, -P + 0.85);
+  // la torche au mur, entre la case 11 et la table de chevet : elle éclaire de haut et de côté,
+  // pour que la table de chevet qui luit se remarque
+  const X_TORCHE = -1.45, Y_TORCHE = 2.05;
+  const chevet = add(new THREE.PointLight(0xffa860, 9, 6, 1.5));
+  chevet.position.set(X_TORCHE, Y_TORCHE + 0.45, -P + 0.45);
   const lune = add(new THREE.SpotLight(0x9fb4e8, 20, 9, 0.55, 0.8, 1.4));
   lune.position.set(L - 0.2, 3.2, Z_FENETRE);
   lune.target.position.set(L - 1.9, 0, Z_FENETRE + 1.3); add(lune.target);
@@ -341,32 +346,16 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
   const toucherLit = { type: 'objet', toucher: () => toucherLeLit() };
   lit.traverse((o) => { if (o.isMesh) o.userData.action = toucherLit; });
 
-  // ── Table de chevet (côté du roi) : nappe rouge, chandelier, couronne, la liste du roi, plume et encrier ──
+  // ── Table de chevet (côté du roi) : nappe rouge, couronne, la liste du roi, plume et encrier ──
   const tc = new THREE.Group(); tc.position.set(XL - 1.5, 0, -P + 0.78); add(tc);
   const yTc = 0.68;
   boite(0.56, 0.04, 0.5, matChene, 0, yTc, 0, 0, tc);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) boite(0.05, yTc, 0.05, matChene, sx * 0.23, yTc / 2, sz * 0.2, 0, tc);
-  const matNappe = new THREE.MeshStandardMaterial({ map: texNappe(), roughness: 0.95 });
+  const texN = texNappe();
+  const matNappe = new THREE.MeshStandardMaterial({ map: texN, roughness: 0.95, emissive: 0xffa060, emissiveMap: texN, emissiveIntensity: 0 });
   boite(0.62, 0.012, 0.56, matNappe, 0, yTc + 0.026, 0, 0, tc);
   for (const [w, d, x, z, ry] of [[0.62, 0.012, 0, 0.28, 0], [0.62, 0.012, 0, -0.28, 0], [0.56, 0.012, 0.31, 0, Math.PI / 2], [0.56, 0.012, -0.31, 0, Math.PI / 2]]) {
     const n = boite(w, 0.3, d, matNappe, x, yTc - 0.12, z, ry, tc); n.rotation.y = ry;
-  }
-  // chandelier de fer à deux bougies
-  const flammesChevet = [];
-  {
-    const x = -0.12, z = -0.08, y = yTc + 0.035;
-    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.03, 14), fer); pied.position.set(x, y + 0.015, z); tc.add(pied);
-    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), fer); tige.position.set(x, y + 0.13, z); tc.add(tige);
-    boite(0.2, 0.02, 0.02, fer, x, y + 0.24, z, 0, tc);
-    const matFlamme = new THREE.MeshBasicMaterial({ color: 0xffd48a, transparent: true, opacity: 0.95 });
-    for (const [dx, h] of [[-0.09, 0.18], [0.09, 0.13]]) {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, h, 10), matCire); b.position.set(x + dx, y + 0.26 + h / 2, z); tc.add(b);
-      const pivot = new THREE.Group(); pivot.position.set(x + dx, y + 0.26 + h + 0.005, z); tc.add(pivot);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.075, 8), matFlamme); cone.position.y = 0.037; pivot.add(cone);
-      cone.userData.ignorerOmbre = true;
-      const f = creerFlamme(0.2); f.position.y = 0.07; pivot.add(f); flammes.push(f);
-      flammesChevet.push({ pivot, cone, f, phase: dx * 40 });
-    }
   }
   // couronne posée pour la nuit
   {
@@ -380,7 +369,8 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
     tc.add(c);
   }
   // la liste du roi : une feuille posée à plat, la plume dans l'encrier
-  const matListe = new THREE.MeshStandardMaterial({ map: texFeuille(8), roughness: 0.9, emissive: 0xffc060, emissiveIntensity: 0 });
+  const texL = texFeuille(8);
+  const matListe = new THREE.MeshStandardMaterial({ map: texL, roughness: 0.9, emissive: 0xffd080, emissiveMap: texL, emissiveIntensity: 0 });
   const liste = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.25), matListe);
   liste.rotation.x = -Math.PI / 2; liste.rotation.z = 0.25; liste.position.set(0.06, yTc + 0.036, 0.12); tc.add(liste);
   {
@@ -389,11 +379,17 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
     const plume = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.26, 6), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 }));
     plume.scale.z = 0.25; plume.position.set(0.17, yTc + 0.17, 0.12); plume.rotation.z = 0.45; tc.add(plume);
   }
-  // zone large et invisible autour de la feuille, pour la toucher facilement sur un téléphone
-  const zoneListe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.45), new THREE.MeshBasicMaterial());
-  zoneListe.visible = false; zoneListe.position.set(0.02, yTc + 0.15, 0.06); tc.add(zoneListe);
+  // halo doré au-dessus de la table : elle luit tous les jours, pour qu'on ait envie de la toucher
+  // (un petit sur la table, un grand plus haut, qu'on aperçoit par-dessus le lit depuis l'entrée)
+  const haloTable = creerFlamme(1.1);
+  haloTable.material.opacity = 0; haloTable.position.set(0, yTc + 0.1, 0.05); haloTable.scale.set(1.2, 0.7, 1); tc.add(haloTable);
+  const haloHaut = creerFlamme(2.2);
+  haloHaut.material.opacity = 0; haloHaut.position.set(0, yTc + 0.55, 0.05); haloHaut.scale.set(1.0, 1.25, 1); tc.add(haloHaut);
+  // toute la table se touche (plus une zone invisible un peu plus grande, pour le doigt sur un téléphone)
+  const zoneListe = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.7), new THREE.MeshBasicMaterial());
+  zoneListe.visible = false; zoneListe.position.set(0, 0.48, 0.03); tc.add(zoneListe);
   const toucherListe = { type: 'objet', toucher: () => lireLaListe() };
-  for (const m of [liste, zoneListe]) m.userData.action = toucherListe;
+  tc.traverse((o) => { if (o.isMesh) o.userData.action = toucherListe; });
 
   // ── Applique au-dessus du lit (côté de la reine) ──
   const applique = (x, y, z, ry, portee = 6) => {
@@ -406,8 +402,21 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
     const l = add(new THREE.PointLight(0xffcf98, 7, portee, 1.5));
     l.position.set(x + Math.sin(ry) * 0.55, y + 0.4, z + Math.cos(ry) * 0.55); appliques.push(l);
   };
-  applique(-1.35, 2.6, -P, 0, 5);
   applique(L, 2.5, -0.4, -Math.PI / 2, 5);
+
+  // ── Torche au mur nord, entre la case 11 et la table de chevet ──
+  {
+    const g = new THREE.Group(); g.position.set(X_TORCHE, Y_TORCHE, -P); add(g);
+    boite(0.1, 0.32, 0.03, fer, 0, 0, 0.015, 0, g);                       // platine
+    boite(0.05, 0.05, 0.26, fer, 0, -0.05, 0.15, 0, g);                    // bras
+    const bague = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 14), fer);
+    bague.rotation.x = Math.PI / 2 - 0.35; bague.position.set(0, -0.03, 0.27); g.add(bague);
+    const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.026, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x3e2614, roughness: 0.9 }));
+    manche.rotation.x = 0.35; manche.position.set(0, 0.05, 0.3); g.add(manche);
+    const tete = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 1 }));
+    tete.rotation.x = 0.35; tete.position.set(0, 0.32, 0.4); g.add(tete);
+    for (const [s0, dy] of [[0.75, 0.5], [0.45, 0.62]]) { const f = creerFlamme(s0); f.position.set(0, dy, 0.44); g.add(f); flammes.push(f); }
+  }
 
   // ── Cheminée (mur ouest) ──
   const ch = new THREE.Group(); ch.position.set(-L, 0, 0.0); ch.rotation.y = Math.PI / 2; add(ch);
@@ -622,7 +631,7 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
       braises.animer(dt, t);
       poussiere.animer(dt, t);
       feu.intensity = 30 + 6 * Math.sin(t * 11.7) + 4 * Math.sin(t * 5.3);
-      chevet.intensity = 6.5 + 0.7 * Math.sin(t * 13.1) + 0.5 * Math.sin(t * 7.7);
+      chevet.intensity = 9 + 1.2 * Math.sin(t * 10.3) + 0.8 * Math.sin(t * 23.7);
       appliques.forEach((l, i) => { l.intensity = 7 + 1 * Math.sin(t * (9 + i) + i * 2) + 0.6 * Math.sin(t * 21 + i); });
       passage.animer(t);
       for (const p of personnes) p.animer(t);
@@ -640,12 +649,18 @@ export function construireChambreDuRoi({ decor = [], res, moteur }) {
       const cherche = actif && !trouve;
       const cumul = moteur?.tempsDuJour?.() || 0;
       const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
+      // la table de chevet luit tous les jours (on peut la toucher)
+      const lent = 0.5 + 0.5 * Math.sin(t * 2.2);
+      matNappe.emissiveIntensity = 0.45 + 0.6 * lent;
+      matListe.emissiveIntensity = 1.0 + 0.9 * lent;
+      haloTable.material.opacity = 0.45 + 0.35 * lent;
+      haloHaut.material.opacity = 0.2 + 0.2 * lent;
+      // le lit ne luit que si l'on cherche depuis un moment
+      const luitLit = cherche && cumul > SEUILS.lit;
       const fort = cherche && cumul > SEUILS.grincement ? 1.6 : 1;
-      matCoteLit.emissiveIntensity = cherche ? (0.18 + 0.4 * pulse) * fort : 0;
-      haloLit.material.opacity = cherche ? (0.06 + 0.1 * pulse) * fort : 0;
+      matCoteLit.emissiveIntensity = luitLit ? (0.18 + 0.4 * pulse) * fort : 0;
+      haloLit.material.opacity = luitLit ? (0.06 + 0.1 * pulse) * fort : 0;
       matTraces.opacity += ((actif ? 0.85 : 0) - matTraces.opacity) * Math.min(1, dt * 2);
-      matListe.emissiveIntensity = cherche && cumul > SEUILS.parchemin ? 0.15 + 0.25 * pulse : 0;
-      for (const f of flammesChevet) f.cone.scale.set(1, 1 + 0.15 * Math.sin(t * 11 + f.phase), 1);
       // grincement : le lit tremble un instant, un peu de poussière tombe du mur
       if (cherche && cumul > SEUILS.grincement && o < 0.01) {
         prochaineSecousse -= dt;
