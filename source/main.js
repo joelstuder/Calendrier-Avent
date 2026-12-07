@@ -850,6 +850,14 @@ function ouvrirModale(j, rect) {
   });
 }
 
+// partage de fichiers par le système (écrans tactiles seulement : sur ordinateur, télécharger suffit)
+function partagePossible(nom, type) {
+  try {
+    return matchMedia('(pointer: coarse)').matches && !!navigator.share
+      && !!navigator.canShare?.({ files: [new File([new Uint8Array(1)], nom, { type })] });
+  } catch { return false; }
+}
+
 function reveler() {
   const j = modaleJour;
   if (j == null) return;
@@ -862,6 +870,32 @@ function reveler() {
     const a = document.createElement('a');
     a.className = 'btn'; a.href = url; a.setAttribute('download', nom); a.textContent = libelle;
     return a;
+  };
+  // Sur téléphone et tablette : un fichier « téléchargé » part dans Fichiers, et WhatsApp l'envoie alors
+  // comme un document. Le partage du système le transmet comme une image ou une vidéo.
+  // Le fichier est chargé d'avance : le partage doit suivre le toucher immédiatement (Safari).
+  const partager = (url, nom, type, libelle) => {
+    if (!partagePossible(nom, type)) return null;
+    let fichier = null;
+    const charger = () => fetch(url).then((x) => { if (!x.ok) throw new Error(x.status); return x.blob(); })
+      .then((b) => { fichier = new File([b], nom, { type }); });
+    let attente = charger().catch(() => { attente = null; });
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = libelle;
+    b.addEventListener('click', async () => {
+      couperSon();
+      if (!fichier) {
+        b.disabled = true; b.textContent = 'Un instant…';
+        try { await (attente || charger()); } catch { /* signalé plus bas */ }
+        b.disabled = false; b.textContent = libelle;
+        if (!fichier) { attente = null; toast('Le fichier n\'a pas pu être chargé. Réessayez.'); return; }
+      }
+      try { await navigator.share({ files: [fichier] }); } catch (e) {
+        if (e.name === 'AbortError') return; // partage annulé
+        toast(e.name === 'NotAllowedError' ? 'C\'est prêt : touchez encore une fois.' : 'Le partage n\'a pas marché. Essayez « Télécharger ».');
+      }
+    });
+    return b;
   };
   R.forEach((r, i) => {
     const bloc = document.createElement('div');
@@ -883,6 +917,11 @@ function reveler() {
       b.addEventListener('click', () => { initAudio(); jouer(r.mp3); });
       act.append(b);
     }
+    const envois = [
+      r.gif && partager(r.gif, base + '.gif', 'image/gif', 'Partager le GIF'),
+      r.mp4 && partager(r.mp4, base + '.mp4', 'video/mp4', 'Partager la vidéo')
+    ].filter(Boolean);
+    act.append(...envois);
     if (r.gif) act.append(telecharger(r.gif, base + '.gif', 'Télécharger le GIF'));
     if (r.mp3) act.append(telecharger(r.mp3, base + '.mp3', "Télécharger l'audio"));
     if (r.mp4) act.append(telecharger(r.mp4, base + '.mp4', 'Télécharger la vidéo'));
