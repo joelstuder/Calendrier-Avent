@@ -78,8 +78,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "De la viande, de la viande et de la viande. Cuite dans sa graisse.", personnage: "Venec", gif: "medias/08.gif", mp3: "medias/08.mp3", mp4: "medias/08.mp4" }
       ] },
-    { jour:  9, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour:  9, episode: "Livre I — Tel un chevalier", youtube: "https://www.youtube.com/watch?v=RhEfoVKLwbc", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Non, moi j'crois qu'il faut qu'vous arrêtiez d'essayer de dire des trucs. Ça vous fatigue, déjà, et pour les autres, vous vous rendez pas compte de c'que c'est. Moi, quand vous faites ça, ça me fout une angoisse… j'pourrais vous tuer, j'crois. De chagrin, hein ! J'vous jure, c'est pas bien. Il faut plus que vous parliez avec des gens.", personnage: "Arthur", gif: "medias/09.gif", mp3: "medias/09.mp3", mp4: "medias/09.mp4" }
+      ] },
     { jour: 10, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 11, episode: "", youtube: "", debut: 0, fin: 0,
