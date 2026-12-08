@@ -17,7 +17,7 @@
 //  salles : dans l'ordre de la visite. Chaque porte mène à la salle
 //           suivante de cette liste et s'ouvre à son premier jour.
 //           ouverture : (facultatif) jour où l'on peut entrer dans la salle,
-//                       s'il est avant sa première case (la cour : le 14).
+//                       s'il est avant sa première case (la chambre : le 8, la cour : le 14).
 //           departPremierJour : (facultatif) salle où l'on démarre le premier
 //                       jour de cette salle, si ce n'est pas la précédente.
 //
@@ -35,7 +35,9 @@ window.CALENDRIER = {
   salles: [
     { id: "table-ronde",    nom: "La salle de la Table ronde", jours: [1, 2, 3, 4, 5, 6, 7] },
     { id: "salle-a-manger", nom: "La salle à manger",          jours: [8, 9, 10] },
-    { id: "chambre-du-roi", nom: "La chambre du roi",          jours: [11, 12, 13] },
+    // la chambre se visite dès le 8 (l'escalier de la salle à manger est ouvert) ; ses cases s'ouvrent à leur jour
+    // et le passage secret vers la salle du trône reste fermé jusqu'au 14
+    { id: "chambre-du-roi", nom: "La chambre du roi",          jours: [11, 12, 13], ouverture: 8 },
     { id: "salle-du-trone", nom: "La salle du trône",          jours: [14, 15, 16] },
     // la cour : un carrefour (château, labo de Merlin, Grande Porte vers la taverne), ouverte dès le 14 ;
     // sa case (la 24) se voit dès le 14 ; le 24, on y revient depuis la taverne, sous la neige
