@@ -314,7 +314,8 @@ export function construireRemparts({ F, M }) {
 //  La Grande Porte : châtelet plus haut que les remparts, arcature sous le parapet, arc brisé,
 //  herse en grille de fer, vantaux de bois côté cour, bannières au K. Vue des deux côtés.
 // ─────────────────────────────────────────────────────────────
-export function construireGrandePorte({ F, M, add, bannieres }) {
+// dehors : texture de ce qu'on voit au-delà depuis la cour (false : vue depuis le chemin, rien à cacher)
+export function construireGrandePorte({ F, M, add, bannieres, dehors: vueDehors = CT.horsLesMurs() }) {
   const G = P.PORTE_G, xi = G.x, xo = G.x1, Hc = 11.5, W = G.W, dw = G.demi, dh = G.h;
   const xc = (xi + xo) / 2, prof = xo - xi;
   const apex = sommetOgive(dw, dh);
@@ -364,15 +365,25 @@ export function construireGrandePorte({ F, M, add, bannieres }) {
     herse.add(new THREE.Mesh(mergeSimple(geos), M.ferSombre));
   }
   // le jour au-delà (en attendant le chemin de la taverne)
-  const dehors = new THREE.Mesh(new THREE.PlaneGeometry(2 * dw + 0.4, 9), new THREE.MeshBasicMaterial({ map: CT.horsLesMurs(), fog: false }));
-  dehors.position.set(xo + 0.6, 4.2, 0); dehors.rotation.y = -PI / 2; add(dehors);
+  if (vueDehors?.chemin) {
+    // le pont, et le chemin de la taverne (une vue prise dans la scène du chemin)
+    const t = new THREE.TextureLoader().load(vueDehors.chemin); t.colorSpace = THREE.SRGBColorSpace;
+    const d = 9.5, l = 2 * d * Math.tan(31 * PI / 180);
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(l, l), new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false }));
+    v.position.set(xo + 0.2 + d, 1.9 + Math.tan(0.16) * d, 0); v.rotation.y = -PI / 2; v.userData.ignorerOmbre = true; add(v);
+    const pl = new THREE.MeshStandardMaterial({ map: CT.planches([96, 70, 48], 5, 6), roughness: 0.85 }); pl.userData.uvMonde = 2;
+    for (let k = 0; k < 16; k++) F.boite(pl, 0.55, 0.12, 4.3, xo + 0.3 + k * 0.58, -0.02 + (k % 3) * 0.006, 0);
+  } else if (vueDehors) {
+    const dehors = new THREE.Mesh(new THREE.PlaneGeometry(2 * dw + 0.4, 9), new THREE.MeshBasicMaterial({ map: vueDehors, fog: false }));
+    dehors.position.set(xo + 0.6, 4.2, 0); dehors.rotation.y = -PI / 2; add(dehors);
+  }
 
   // les vantaux, côté cour
   const v = vantauxOgive(M, dw - 0.02, dh, 1.27, 0xe8d0b8);
   const gv = new THREE.Group(); gv.position.set(xi + 0.35, 0, 0); gv.rotation.y = -PI / 2; gv.add(v.groupe); add(gv);
   const action = { type: 'porte' };
   const porte = {
-    groupe: gv, action, ouverture: 0, cible: 0, vers: 'taverne', jour: 20,
+    groupe: gv, action, ouverture: 0, cible: 0, vers: 'chemin', jour: 20,
     messageFerme: 'La Grande Porte s\'ouvrira le 20 décembre.',
     arret: { x: xi - 3.2, z: 2.2, yaw: -PI / 2 + 0.2, pitch: 0.1 },
     traversee: { x: xo + 0.4, z: 0, yaw: -PI / 2, pitch: 0.02 },

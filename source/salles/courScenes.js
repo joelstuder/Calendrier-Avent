@@ -27,13 +27,13 @@ export const SONS = {
   maitre: [1, 2, 3, 4, 5].map((k) => `medias/cour-maitre-armes-${k}.mp3`)
 };
 
-const cap = (dx, dz) => Math.atan2(-dx, -dz);                 // orientation d'un personnage qui regarde vers (dx, dz)
-function angleVers(a, b, k) { const d = ((b - a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; return a + d * k; }
-const lisse = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-const entre = (t, a, b) => lisse((t - a) / (b - a));
+export const cap = (dx, dz) => Math.atan2(-dx, -dz);                 // orientation d'un personnage qui regarde vers (dx, dz)
+export function angleVers(a, b, k) { const d = ((b - a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; return a + d * k; }
+export const lisse = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+export const entre = (t, a, b) => lisse((t - a) / (b - a));
 
 // Un personnage qui se déplace le long d'un chemin (il se tourne dans le sens de la marche)
-function acteur(f, x, z, ry) {
+export function acteur(f, x, z, ry) {
   const a = {
     f, x, z, ry, chemin: null, ph: Math.random() * 6, vitesse: 0,
     placer() { f.groupe.position.set(a.x, 0, a.z); f.groupe.rotation.y = a.ry; },
@@ -77,6 +77,10 @@ function reserveCailloux(add, n = 6) {
   };
 }
 
+// Les deux gaillards, qu'on retrouve à la taverne à partir du 20 (ils ne sont donc plus dans la cour)
+export const GROS = { vetement: 0x5a6a3e, jambe: 0x4a3a2a, peau: 0xd8a888, cheveux: 0x5a3a20, coiffe: 'hirsute', barbe: 'chaume', carrure: 1.2, ventre: 0.3, taille: 1.02, longueur: 0.5, phase: 0.7 };
+export const MAIGRE = { vetement: 0x9a7a44, jambe: 0x5a4a38, peau: 0xe0b498, cheveux: 0xc8a060, coiffe: 'raide', carrure: 0.9, taille: 1.04, longueur: 0.55, manche: 0.35, phase: 2.1 };
+
 export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   const reg = creerRegisseur(moteur);
   const anim = [];
@@ -89,9 +93,10 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   const mainMonde = (f, s) => { const v = new THREE.Vector3(); f.bras[s].main.getWorldPosition(v); return v; };
 
   // ── Les deux gaillards (personnages originaux) et le moine ──
-  const gros = creerFigurant({ vetement: 0x5a6a3e, jambe: 0x4a3a2a, peau: 0xd8a888, cheveux: 0x5a3a20, coiffe: 'hirsute', barbe: 'chaume', carrure: 1.2, ventre: 0.3, taille: 1.02, longueur: 0.5, phase: 0.7 });
-  const maigre = creerFigurant({ vetement: 0x9a7a44, jambe: 0x5a4a38, peau: 0xe0b498, cheveux: 0xc8a060, coiffe: 'raide', carrure: 0.9, taille: 1.04, longueur: 0.55, manche: 0.35, phase: 2.1 });
-  add(gros.groupe); add(maigre.groupe);
+  const gros = creerFigurant(GROS);
+  const maigre = creerFigurant(MAIGRE);
+  const aLaTaverne = jour >= 20 && jour < 24;      // du 20 au 23, ils sont à la taverne
+  if (!aLaTaverne) { add(gros.groupe); add(maigre.groupe); }
 
   const C = P.CHAPELLE;
   const xPorte = C.xPorte, zSeuil = C.z1 + 0.9;
@@ -103,7 +108,9 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     chapelle?.ouvrir?.(porteK);
   };
 
-  if (jour % 2 === 0 || jour >= 24) {
+  if (aLaTaverne) {
+    // personne devant la chapelle
+  } else if (jour % 2 === 0 || jour >= 24) {
     // ════ Jeu du caillou ════
     // les deux côte à côte derrière leur marque, la ligne tracée dans la terre devant eux (à l'est) ;
     // ils lancent à tour de rôle. Quand on regarde : le gros se concentre, lance… le caillou mord la ligne,

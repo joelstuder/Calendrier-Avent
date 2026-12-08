@@ -144,13 +144,14 @@ function buste(B, { matVet, vetement, carrure = 1, ventre = 0 }) {
 }
 
 // Tête : visage simple (yeux, sourcils, nez, oreilles), bouche à part pour pouvoir crier
-function tete(T, { peau, cheveux = 0x3a2416, sourcils = cheveux, bouche = true }) {
+// humeur : 1 sourcils froncés, 0 neutre, -1 débonnaire
+function tete(T, { peau, cheveux = 0x3a2416, sourcils = cheveux, bouche = true, humeur = 1 }) {
   const o = 0.12;
   T.ajouter('peau', place(new THREE.SphereGeometry(0.1, 20, 16), 0, o, 0, 0, 0, 0, 0.86, 1.12, 0.98), peau);
   T.ajouter('peau', place(new THREE.SphereGeometry(0.03, 8, 6), 0, o - 0.015, -0.098, 0, 0, 0, 0.72, 1.1, 0.9), peau);
   for (const s of [-1, 1]) {
     T.ajouter('oeil', place(new THREE.SphereGeometry(0.011, 8, 6), s * 0.034, o + 0.018, -0.088));
-    T.ajouter('tissu', place(new THREE.BoxGeometry(0.042, 0.01, 0.012), s * 0.036, o + 0.043, -0.086, 0, 0, s * 0.2), sourcils);
+    T.ajouter('tissu', place(new THREE.BoxGeometry(0.042, 0.01, 0.012), s * 0.036, o + 0.043, -0.086, 0, 0, s * 0.2 * humeur), sourcils);
     T.ajouter('peau', place(new THREE.SphereGeometry(0.022, 8, 6), s * 0.085, o + 0.005, 0.005, 0, 0, 0, 0.5, 1, 0.8), peau);
   }
   if (!bouche) T.ajouter('tissu', place(new THREE.BoxGeometry(0.04, 0.008, 0.01), 0, o - 0.058, -0.085), 0x7a3e34);

@@ -50,7 +50,7 @@ function texVitrail() {
 }
 
 // Peau suspendue : contour irrégulier de peau tannée et poils dessinés trait par trait
-function texPeau(base, seed, longue = true) {
+export function texPeau(base, seed, longue = true) {
   const r = rng(seed), W = 256, H = 384;
   const [c, g] = toile(W, H);
   const pts = [];

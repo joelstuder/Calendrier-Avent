@@ -38,8 +38,8 @@ const COIFFES_PLUS = {
     }
   },
   raide(T, o, cheveux) {             // cheveux mi-longs, raides
-    T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.58), 0, o + 0.012, 0.01, 0.5, 0, 0, 0.98, 1.05, 1.05), cheveux);
-    T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.115, 0.2, 16, 1, true, PI * 0.25, PI * 1.5), 0, o - 0.06, 0.012, 0, 0, 0, 1, 1, 1), cheveux);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.55), 0, o + 0.014, 0.012, 0.62, 0, 0, 0.98, 1.05, 1.05), cheveux);
+    T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.118, 0.2, 18, 1, false, -PI * 0.68, PI * 1.36), 0, o - 0.06, 0.014, 0, 0, 0, 1, 1, 1), cheveux);
   }
 };
 
@@ -53,7 +53,7 @@ const COIFFES_PLUS = {
 export function creerFigurant({
   vetement = 0x6a5a40, mat = 'tissu', jambe = 0x4a3c2c, chaussure = 0x2a1c12, peau = 0xd2a07e, cheveux = 0x3a2416,
   coiffe = 'court', barbe: typeBarbe = null, carrure = 1, ventre = 0, taille = 1, robe = false, longueur = 0.52,
-  col = null, manteau = null, ceinture = 0x3e2a1a, tablier = null, manche = 0.5, gants = false, phase = 0
+  col = null, manteau = null, ceinture = 0x3e2a1a, tablier = null, manche = 0.5, gants = false, humeur = 1, phase = 0
 } = {}) {
   const racine = new THREE.Group();
   const corps = new THREE.Group(); corps.scale.setScalar(taille); racine.add(corps);
@@ -90,7 +90,11 @@ export function creerFigurant({
   const B = new Lot();
   const { rH } = buste(B, { matVet: mat, vetement, carrure, ventre });
   if (ceinture !== null) B.ajouter('cuir', place(new THREE.TorusGeometry(0.19 * carrure + ventre * 0.12, 0.02, 6, 22), 0, 0.02, -ventre * 0.03, PI / 2, 0, 0, 1, 0.72 + ventre * 0.2, 1));
-  if (tablier) B.ajouter('cuir', place(new THREE.BoxGeometry(0.28, 0.3, 0.02), 0, 0.18, -0.14 * carrure - ventre * 0.1));
+  if (tablier) {
+    // la bavette du tablier, plate sur la poitrine, bombée sur le ventre
+    B.ajouter('cuir', place(new THREE.CylinderGeometry(0.2 * carrure, 0.185 * carrure + ventre * 0.3, 0.34, 10, 1, true, PI - 0.75, 1.5), 0, 0.22, -0.006 - ventre * 0.05, 0, 0, 0, 1, 1, 0.7 + ventre * 0.25));
+    if (ventre) B.ajouter('cuir', place(new THREE.SphereGeometry(0.208, 12, 10, PI * 0.27, PI * 0.46, PI * 0.2, PI * 0.7).rotateY(PI), 0, 0.12, -0.045, 0, 0, 0, 1.0 * carrure, 0.87, 0.77 + ventre));
+  }
   if (col) B.ajouter('tissu', place(new THREE.TorusGeometry(0.15 * carrure, 0.065, 8, 20), 0, Y_EPAULE - Y_HANCHE + 0.0, 0.01, PI / 2, 0, 0, 1.05, 0.85, 1), col);
   if (manteau) B.ajouter('tissu', place(new THREE.CylinderGeometry(0.21 * carrure, 0.33, 1.15, 16, 1, false, -PI * 0.38, PI * 0.76), 0, -0.08, 0.03, 0, 0, 0, 1, 1, 0.9), manteau);
   B.ajouter('peau', place(new THREE.CylinderGeometry(0.046, 0.054, 0.14, 12), 0, Y_COU - Y_HANCHE + 0.01, 0), peau);
@@ -99,7 +103,7 @@ export function creerFigurant({
   // tête
   const teteG = new THREE.Group(); teteG.position.y = Y_COU - Y_HANCHE + 0.05; haut.add(teteG);
   const T = new Lot();
-  const o = tete(T, { peau, cheveux });
+  const o = tete(T, { peau, cheveux, humeur });
   (COIFFES_PLUS[coiffe] || COIFFES[coiffe] || COIFFES_PLUS.court)(T, o, cheveux, 0x8a3a2a);
   if (typeBarbe) barbe(T, o, typeBarbe, cheveux);
   T.vers(teteG);

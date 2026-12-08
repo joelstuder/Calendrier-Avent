@@ -1,0 +1,486 @@
+// Les personnages et les scènes de la taverne (personnages originaux ; c'est l'extrait sonore, fourni par Joel, qui fait
+// le personnage). Les deux gaillards de la cour sont ici du 20 au 23, toujours à la même table.
+//  20 : il chante (« Sloubi 1, Sloubi 2… ») ; quand on repasse après l'épisode, il n'a pas fini. Case libre.
+//  21 : les poulets — la case ne s'ouvre pas, le tavernier vient nous dire de consommer ; il faut aller commander.
+//  22 : le bonneteau — un tricheur bloque la case ; on perd toujours… sauf si l'on touche Perceval, qui montre la bonne coupe.
+//  23 : le cul de chouette — on lance les dés trois fois, puis il faut le dire.
+//  24 : fermé, tabourets sur les tables ; quand on veut sortir, le tavernier rentre couvert de neige.
+// Chaque scène vaut pour son jour ; une fois faite, la case reste libre jusqu'au rechargement de la page.
+// Tant que les sons (medias/taverne-*.mp3) manquent, les scènes se jouent sans eux.
+import * as THREE from 'three';
+import * as P from './tavernePlan.js';
+import * as O from './taverneObjets.js';
+import { Fusion } from './fusion.js';
+import { creerFigurant } from './figurants.js';
+import { acteur, cap, angleVers, lisse, GROS, MAIGRE } from './courScenes.js';
+import { creerContour } from './contour.js';
+import { creerFlocons } from './neige.js';
+import { creerFlamme } from '../elements.js';
+
+const PI = Math.PI;
+const son = (n) => `medias/taverne-${n}.mp3`;
+// Un fichier par réplique (voir taverne-plan.md) ; duree : durée (s) du geste tant que le son n'est pas fourni
+export const REPLIQUES = {
+  sloubi1: { url: son('sloubi-1'), duree: 5 }, sloubi2: { url: son('sloubi-2'), duree: 5 },
+  duo21: { url: son('duo-21'), duree: 5 }, duo22: { url: son('duo-22'), duree: 5 }, duo23: { url: son('duo-23'), duree: 5 },
+  accueil: { url: son('accueil'), duree: 2.5 },
+  poulets1: { url: son('poulets-1'), duree: 4.5 }, poulets2: { url: son('poulets-2'), duree: 3 },
+  bonneteau1: { url: son('bonneteau-1'), duree: 3 }, bonneteau2: { url: son('bonneteau-2'), duree: 2.5 }, bonneteau3: { url: son('bonneteau-3'), duree: 1.2 },
+  chouette1: { url: son('chouette-1'), duree: 3 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2.5 }, chouette4: { url: son('chouette-4'), duree: 2 },
+  champion: { url: son('champion'), duree: 6 }, neige: { url: son('neige'), duree: 5.5 }
+};
+const faites = new Set();              // jours dont la scène a été jouée depuis le chargement de la page
+const dites = new Set();               // répliques de la table des chevaliers déjà entendues
+
+// ── Gestes : (f, t, k, p) mêle une pose aux bras et au buste, avec la force k ──
+const mele = (o, axe, v, k) => { o.rotation[axe] += (v - o.rotation[axe]) * k; };
+const bras = (f, s, ex, cx, k, ez = null) => { const b = f.bras[s]; mele(b.epaule, 'x', ex, k); mele(b.coude, 'x', cx, k); if (ez !== null) mele(b.epaule, 'z', ez, k); };
+const GESTES = {
+  table(f, t, k) { for (const s of [-1, 1]) bras(f, s, 0.55, 1.0, k, s * 0.02); mele(f.haut, 'x', -0.1, k); },
+  boire(f, t, k, p) { const c = (t + p.f.phase * 3) % 9, q = c < 2.6 ? Math.sin((c / 2.6) * PI) : 0; bras(f, 1, 0.5 + q * 0.6, 1.05 + q * 1.15, k); mele(f.tete, 'x', 0.22 * q, k); },
+  essuyer(f, t, k) { bras(f, 1, 0.5, 1.55 + 0.12 * Math.sin(t * 6), k, -0.32 + 0.1 * Math.cos(t * 6)); bras(f, -1, 0.45, 1.5, k, 0.3); mele(f.tete, 'x', -0.12, k * 0.6); },
+  signe(f, t, k) { bras(f, 1, 2.75, 0.35, k, 0.25 + 0.4 * Math.sin(t * 7)); },
+  montrer(f, t, k, p) { bras(f, 1, p.montreX ?? 1.25, 0.08, k, p.montreZ ?? 0); mele(f.haut, 'x', -0.22, k); },
+  doigt(f, t, k) { bras(f, 1, 1.5 + 0.08 * Math.sin(t * 9), 1.5, k, 0.1); mele(f.haut, 'x', -0.12, k); f.haut.rotation.z += 0.05 * Math.sin(t * 8) * k; },
+  chanter(f, t, k) { f.haut.rotation.z += 0.09 * Math.sin(t * 3.6) * k; bras(f, 1, 1.0 + 0.3 * Math.sin(t * 7.2), 1.25, k, 0.15); mele(f.tete, 'x', 0.14, k); f.tete.rotation.z += 0.1 * Math.sin(t * 3.6 + 0.5) * k; },
+  expliquer(f, t, k) { bras(f, 1, 0.95 + 0.22 * Math.sin(t * 4.1), 1.25 + 0.3 * Math.sin(t * 5.3), k, 0.1 + 0.15 * Math.sin(t * 2.7)); bras(f, -1, 0.75 + 0.15 * Math.sin(t * 3.3 + 1), 1.2, k * 0.8); mele(f.haut, 'x', -0.12, k * 0.6); },
+  inviter(f, t, k) { bras(f, 1, 1.0, 0.75 + 0.45 * Math.sin(t * 5.5), k, 0.05); mele(f.haut, 'x', -0.14, k); },
+  melanger(f, t, k, p) { const a = p.rythme ?? 8; bras(f, 1, 0.72 + 0.06 * Math.sin(t * a * 1.3), 0.75, k, -0.16 + 0.17 * Math.sin(t * a)); bras(f, -1, 0.72 + 0.06 * Math.cos(t * a), 0.75, k, 0.16 + 0.17 * Math.sin(t * a + 0.6)); mele(f.haut, 'x', -0.24, k); },
+  rire(f, t, k) { f.haut.rotation.x += (0.12 + 0.05 * Math.sin(t * 19)) * k; f.haut.position.y = 0.012 * Math.sin(t * 19) * k; mele(f.tete, 'x', 0.2, k); },
+  hourra(f, t, k) { for (const s of [-1, 1]) bras(f, s, 2.75 + 0.2 * Math.sin(t * 10 + s), 0.25, k, s * 0.35); },
+  porteVoix(f, t, k) { for (const s of [-1, 1]) bras(f, s, 1.35, 2.15, k, -s * 0.28); mele(f.haut, 'x', 0.1, k); },
+  hanches(f, t, k) { for (const s of [-1, 1]) bras(f, s, -0.25, 1.2, k, s * 0.62); },
+  frisson(f, t, k) { bras(f, 1, 0.6, 2.0 + 0.1 * Math.sin(t * 17), k, -0.38); bras(f, -1, 0.75, 1.35 + 0.05 * Math.sin(t * 19), k, 0.05); f.haut.rotation.z += 0.025 * Math.sin(t * 41) * k; mele(f.haut, 'x', -0.14, k); },
+  poignard(f, t, k, p) { const c = p.coup ?? 0; bras(f, 1, 2.9 - 1.9 * c, 0.6 - 0.35 * c, k, 0.05); mele(f.haut, 'x', 0.1 - 0.42 * c, k); },
+  non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; }
+};
+
+function creerPerso(add, { humeur = -0.45, ...options }, { x, z, ry, assis = 0, gestes = [] }) {
+  const f = creerFigurant({ humeur, ...options }), a = acteur(f, x, z, ry);
+  add(f.groupe);
+  const p = {
+    f, a, ry, assis, assisCible: assis, g: {}, gk: {}, regard: null, parleFin: -1, crie: false, maison: { x, z, ry, assis },
+    geste(nom, oui = true) { p.g[nom] = oui ? 1 : 0; return p; },
+    seuls(...noms) { for (const n of Object.keys(p.g)) p.g[n] = 0; for (const n of noms) p.g[n] = 1; },
+    marcher(pts, v = 1.7, fin = null) { p.assisCible = 0; a.suivre(pts.map(([x, z]) => ({ x, z })), v, fin); },
+    get marche() { return !!a.chemin; },
+    get parle() { return p.parleFin > 0; },
+    animer(t, dt) {
+      f.neutre(); f.haut.position.y = 0;
+      const m = a.avancer(dt);
+      p.assis += ((m ? 0 : p.assisCible) - p.assis) * Math.min(1, dt * (m ? 12 : 5));
+      if (m) f.pas(a.ph, 1); else a.ry = angleVers(a.ry, p.ry, Math.min(1, dt * 6));
+      const k = p.assis;
+      if (k > 0.001) { for (const j of f.jambes) { j.hanche.rotation.x = 1.5 * k; j.hanche.rotation.y = -j.s * 0.12 * k; j.genou.rotation.x = -1.5 * k; } f.corps.position.y = -0.385 * k; }
+      for (const n of Object.keys(p.g)) { p.gk[n] = (p.gk[n] ?? p.g[n]) + (p.g[n] - (p.gk[n] ?? p.g[n])) * Math.min(1, dt * 7); if (p.gk[n] > 0.004 && !(m && n === 'table')) GESTES[n](f, t, p.gk[n] * (m ? 0.8 : 1), p); }
+      // la tête se tourne vers ce qu'il regarde
+      const r = typeof p.regard === 'function' ? p.regard() : p.regard;
+      let yaw = 0.16 * Math.sin(t * 0.37 + f.phase * 2);
+      if (r) { let d = cap(r.x - a.x, r.z - a.z) - a.ry; d = ((d + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; yaw = Math.max(-1.15, Math.min(1.15, d)); }
+      p.yaw = (p.yaw ?? 0) + (yaw - (p.yaw ?? 0)) * Math.min(1, dt * 5); f.tete.rotation.y += p.yaw;
+      if (p.parleFin > 0) { if (t > p.parleFin) p.parleFin = -1; else if (p.crie) f.crier(t); else f.parler(t); }
+      f.repos(t); a.placer();
+    }
+  };
+  for (const n of gestes) { p.g[n] = 1; p.gk[n] = 1; }
+  return p;
+}
+
+export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, lumCuisine }) {
+  const visiteur = () => moteur?.visiteur?.() || { x: 0, z: 4, yaw: 0 };
+  const occupe = () => !!moteur?.occupe?.();
+  const ouvert = jour >= 20 && jour < 24;
+  const message = (m) => moteur?.toast?.(m, { bas: true });
+  const persos = [], anim = [], contours = [];
+  let T = 0, DT = 0, eclairage = 1, eclairageCible = 1;
+  const self = { porte: null, get eclairage() { return eclairage; } };
+
+  // ── Déroulé : une scène est un générateur ; yield n : attendre n secondes ; yield fonction : attendre qu'elle dise vrai ──
+  const pistes = [];
+  let principale = null;
+  function lancer(gen, enFond = false) { const q = { g: gen, att: null }; pistes.push(q); if (!enFond) principale = q; return q; }
+  function avancerPistes() {
+    for (const q of [...pistes]) {
+      for (let n = 0; n < 50; n++) {
+        if (typeof q.att === 'number') { q.att -= n ? 0 : DT; if (q.att > 0) break; } else if (typeof q.att === 'function' && !q.att()) break;
+        let r; try { r = q.g.next(); } catch (e) { console.error(e); moteur?.bloquer?.(false); r = { done: true }; }
+        if (r.done) { pistes.splice(pistes.indexOf(q), 1); if (principale === q) principale = null; break; }
+        q.att = r.value ?? 0;
+      }
+    }
+  }
+  // faire dire une réplique ; renvoie de quoi attendre la fin
+  function dire(p, cle, { crie = false } = {}) {
+    const R = REPLIQUES[cle]; p.parleFin = T + R.duree; p.crie = crie;
+    Promise.resolve(moteur?.jouer?.(R.url)).then((d) => { if (d > 0) p.parleFin = T + d; });
+    return () => p.parleFin < 0;
+  }
+  let arrive = true;
+  const placer = (a, h) => { arrive = false; moteur?.hauteur?.(h); moteur?.placer?.(a, () => { arrive = true; }, 0.7); return () => arrive; };
+  const bloquer = (oui) => moteur?.bloquer?.(oui);
+  const vers = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
+  const contour = (g, o) => { const c = creerContour(g, o); contours.push(c); return c; };
+  const perso = (...a) => { const p = creerPerso(add, ...a); persos.push(p); return p; };
+  const zone = (l, h, p, x, y, z, toucher) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), new THREE.MeshBasicMaterial()); m.visible = false; m.position.set(x, y, z); m.userData.action = { type: 'objet', toucher }; add(m); return m; };
+  const touchable = (g, toucher) => g.traverse((o) => { if (o.isMesh && !o.userData.sansContour) o.userData.action = { type: 'objet', toucher }; });
+  const enMain = (f, s, faire) => { const F = new Fusion(), g = new THREE.Group(); faire(F); F.vers(g); g.rotation.x = -PI / 2; g.position.set(0, -0.02, -0.02); f.bras[s].main.add(g); return g; };
+
+  // ── Le tavernier (original) : crâne dégarni, barbe rousse, tablier de cuir ──
+  const C = P.COMPTOIR, DERRIERE = { x: -4.72, z: 0.35 };
+  const tavernier = perso({ vetement: 0x7c4a30, jambe: 0x3c3026, peau: 0xdba888, cheveux: 0x5e2e16, coiffe: 'chauve', barbe: 'courte', carrure: 1.16, ventre: 0.26, taille: 1.03, tablier: true, manche: 0.25, longueur: 0.6, phase: 1.1 },
+    { x: DERRIERE.x, z: DERRIERE.z, ry: cap(1, 0), gestes: ['essuyer'] });
+  const gobeletEssuye = enMain(tavernier.f, -1, (F) => O.gobelet(F, M, 0, -0.05, 0, 1.15));
+  const torchon = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M.linge); torchon.scale.set(1.1, 1.3, 0.7); tavernier.f.bras[1].main.add(torchon);
+  const cTavernier = contour(tavernier.f.groupe);
+  const retourComptoir = (v = 1.7) => tavernier.marcher([[-4.72, -2.9], [DERRIERE.x, DERRIERE.z]], v, () => { tavernier.ry = cap(1, 0); tavernier.geste('essuyer'); });
+
+  // ── La table des chevaliers ──
+  const D = P.TABLE_DUO, zB = D.z - 0.82;
+  let perceval = null, karadoc = null, chopeK = null, duoDit = false, tDuo = -99;
+  if (ouvert) {
+    perceval = perso({ ...MAIGRE, longueur: 0.66 }, { x: D.x - 0.55, z: zB, ry: PI, assis: 1, gestes: ['table'] });
+    karadoc = perso({ ...GROS, longueur: 0.66 }, { x: D.x + 0.55, z: zB, ry: PI, assis: 1, gestes: ['table', 'boire'] });
+    chopeK = enMain(karadoc.f, 1, (F) => O.chope(F, M, 0, -0.06, 0, 1.1, 0));
+    perceval.regard = () => (karadoc.parle ? karadoc.a : null);
+    karadoc.regard = () => (perceval.parle ? perceval.a : null);
+    // d'autres clients (originaux), selon les jours
+    const J = P.TABLE_COIN, F2 = P.TABLE_FOND;
+    const b1 = perso({ vetement: 0x5a4a52, jambe: 0x3a342c, peau: 0xc99472, cheveux: 0x2a1c14, coiffe: 'coif', carrure: 1.05, longueur: 0.66, phase: 2.2 }, { x: J.x - 0.1, z: J.z - 0.62, ry: PI, assis: 1, gestes: ['table', 'boire'] });
+    const b2 = perso({ vetement: 0x46584e, jambe: 0x3a342c, peau: 0xd8a98a, cheveux: 0x8a8278, coiffe: 'grisonnant', barbe: 'chaume', longueur: 0.66, phase: 0.3 }, { x: J.x + 0.82, z: J.z, ry: cap(-1, 0), assis: 1, gestes: ['table'] });
+    enMain(b1.f, 1, (F) => O.gobelet(F, M, 0, -0.05, 0, 1.1)); b1.regard = () => b2.a; b2.regard = () => b1.a;
+    if (jour !== 22) {
+      const b3 = perso({ vetement: 0x6a5a34, jambe: 0x40382c, peau: 0xd2a07e, cheveux: 0x6a4020, coiffe: 'paille', longueur: 0.66, phase: 3.1 }, { x: F2.x - 1.15, z: F2.z, ry: cap(1, 0), assis: 1, gestes: ['table', 'boire'] });
+      const b4 = perso({ vetement: 0x5c3434, jambe: 0x3a342c, peau: 0xc08a68, cheveux: 0x1e1610, coiffe: 'hirsute', barbe: 'courte', carrure: 1.12, longueur: 0.66, phase: 4.4 }, { x: F2.x + 1.15, z: F2.z, ry: cap(-1, 0), assis: 1, gestes: ['table'] });
+      enMain(b3.f, 1, (F) => O.chope(F, M, 0, -0.06, 0, 1.1, 0)); b3.regard = () => b4.a; b4.regard = () => b3.a;
+    }
+  }
+  // leur réplique du jour
+  function* parlerDuo() {
+    duoDit = true; tDuo = T;
+    const cle = jour === 20 ? (moteur?.regardee?.(20) ? 'sloubi2' : 'sloubi1') : `duo${jour}`;
+    dites.add(cle);
+    const g = jour === 20 ? 'chanter' : 'expliquer';
+    perceval.geste(g); const fin = dire(perceval, cle); karadoc.geste('boire', false);
+    yield fin; perceval.geste(g, false); karadoc.geste('boire');
+  }
+  const aTable = () => perceval && !perceval.marche && Math.hypot(perceval.a.x - perceval.maison.x, perceval.a.z - perceval.maison.z) < 0.1;
+  // on veut ouvrir la case du jour sans les avoir écoutés : on s'arrête devant eux, puis on y va
+  function* ecouterPuis(j) {
+    bloquer(true);
+    const la = { x: -1.95, z: 1.0 };
+    yield placer({ ...la, yaw: vers(la, { x: D.x, z: 0.35 }), pitch: -0.1 });
+    yield* parlerDuo(); yield 0.3;
+    bloquer(false);
+    if (!epreuve(j)) moteur?.ouvrirCase?.(j);
+  }
+
+  // ── Une case du jour ne s'ouvre qu'une fois sa scène jouée ──
+  const secoue = { j: 0, t: -9 };
+  anim.push(() => { const c = cases[secoue.j], e = T - secoue.t; if (c) for (const v of c.volets) v.position.z = 0.06 + (e < 0.5 ? 0.012 * Math.sin(e * 70) * (1 - e / 0.5) : 0); });
+  function epreuve(j) {
+    if (faites.has(j) || j < 21) return false;
+    if (j === 21) { if (etape21 === 'commander') message('Il faut d\'abord commander quelque chose au comptoir.'); else lancer(scenePatronne()); }
+    if (j === 22) inviterAuJeu();
+    if (j === 23) { if (partie23) reprendreDes(); else lancer(sceneChouette()); }
+    return true;
+  }
+  if (ouvert && cases[jour]) cases[jour].avantOuverture = () => {
+    if (principale) return true;
+    if (!duoDit && aTable()) { lancer(ecouterPuis(jour)); return true; }
+    return epreuve(jour);
+  };
+  const finir = (j, msg) => { faites.add(j); principale = null; message(msg); };          // la fin de la scène se joue en fond : on peut déjà ouvrir la case
+
+  // ════ 21 — Les poulets ════
+  let etape21 = '';
+  function* scenePatronne() {
+    bloquer(true);
+    const c = cases[21], la = { x: c.position.x + 2.0, z: c.position.z };
+    yield placer({ ...la, yaw: PI / 2, pitch: 0.08 });
+    secoue.j = 21; secoue.t = T; yield 0.7;                                        // la case ne veut pas s'ouvrir
+    tavernier.seuls(); const ici = { x: -3.5, z: -2.75 };
+    let la2 = false; tavernier.marcher([[-4.72, -2.85], [ici.x, ici.z]], 2.3, () => { la2 = true; });
+    yield 0.35; yield placer({ ...la, yaw: vers(la, ici), pitch: -0.06 });
+    yield () => la2; tavernier.ry = cap(la.x - ici.x, la.z - ici.z); tavernier.regard = visiteur; tavernier.geste('expliquer'); yield 0.3;
+    yield dire(tavernier, 'poulets1'); tavernier.seuls(); tavernier.regard = null; yield 0.2;
+    let revenu = false; tavernier.marcher([[-4.72, -2.85], [DERRIERE.x, DERRIERE.z]], 2.2, () => { revenu = true; tavernier.ry = cap(1, 0); });
+    etape21 = 'commander'; yield 0.8; bloquer(false);
+    message('Pour ouvrir la case, allez commander au comptoir.');
+    yield () => revenu; tavernier.geste('signe'); tavernier.regard = visiteur; cTavernier.montrer(true); eclairageCible = 0.4;
+  }
+  const poulets = [];
+  function* sceneCommande() {
+    etape21 = 'servi'; bloquer(true); cTavernier.montrer(false); eclairageCible = 1; tavernier.seuls(); tavernier.geste('hanches');
+    const la = { x: -2.65, z: 0.35 };
+    yield placer({ ...la, yaw: PI / 2, pitch: -0.08 }); yield 0.5;
+    // il se tourne vers la cuisine et crie la commande
+    tavernier.ry = cap(-0.5, -1.2); tavernier.regard = { x: P.X0, z: P.PASSE_PLAT.z }; tavernier.seuls(); tavernier.geste('porteVoix');
+    yield placer({ ...la, yaw: vers(la, { x: -4.9, z: -0.75 }), pitch: -0.12 });
+    yield dire(tavernier, 'poulets2', { crie: true }); tavernier.seuls(); yield 0.35;
+    ouvrirVolet = 1; yield 0.35;
+    for (let k = 0; k < 6; k++) {
+      const g = O.creerPoulet(); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); add(g); const t0 = T;
+      poulets.push({ g, t0, de: new THREE.Vector3(P.X0 + 0.3, P.PASSE_PLAT.y - 0.33, P.PASSE_PLAT.z + (k % 2 ? 0.16 : -0.16)), a: new THREE.Vector3(-3.68, C.h + 0.02, 0.6 - k * 0.385), ry: k * 1.1 }); g.position.copy(poulets[k].de);
+      yield 0.42;
+    }
+    yield 0.9; ouvrirVolet = 0; tavernier.ry = cap(1, 0); tavernier.regard = visiteur; tavernier.geste('hanches'); yield 0.5;
+    bloquer(false); finir(21, 'Six poulets qui vont bien ! La case 21 peut s\'ouvrir.');
+    yield 2.5; tavernier.seuls(); tavernier.regard = null; tavernier.geste('essuyer');
+  }
+  let ouvrirVolet = 0, kVolet = 0;
+  anim.push(() => {
+    kVolet += (ouvrirVolet - kVolet) * Math.min(1, DT * (ouvrirVolet ? 9 : 14)); volet.rotation.z = -kVolet * 1.75; lumCuisine.intensity = kVolet * 7;
+    for (const q of poulets) { const e = T - q.t0, k = Math.min(1, e / 0.75); q.g.position.lerpVectors(q.de, q.a, k); q.g.position.y += Math.sin(k * PI) * 0.62; q.g.rotation.set(Math.sin(k * PI) * 0.5, q.ry + k * 5, Math.sin(k * PI) * 0.4); const r = e - 0.75; if (r > 0 && r < 0.5) q.g.position.y += Math.abs(Math.sin(r * 13)) * 0.035 * (1 - r * 2); }
+  });
+
+  // ════ 22 — Le bonneteau ════
+  const TF = P.TABLE_FOND, SIEGE22 = { x: TF.x - 0.3, z: TF.z + 1.22 };
+  let tricheur = null, jeu22 = null, cJeu22 = null, cPerceval = null;
+  const CP = [];                                // coupes : { m, i (place), y, yc }
+  let etat22 = 'attente', echecs = 0, boule = null, choisie = -1, rang = 1, dague = null, dagueMain = null, vibre = -9;
+  if (jour === 22 && !faites.has(22)) {
+    tricheur = perso({ vetement: 0x2e3a34, jambe: 0x241e1a, peau: 0xe0bc9c, cheveux: 0x17120e, coiffe: 'raide', barbe: 'chaume', carrure: 0.94, taille: 1.0, manteau: 0x4a2440, humeur: 0.9, manche: 0.9, longueur: 0.66, ceinture: 0x8a6a2c, phase: 0.8 },
+      { x: TF.x, z: TF.z - 0.78, ry: PI, assis: 1, gestes: ['table'] });
+    tricheur.regard = () => (Math.hypot(visiteur().x - TF.x, visiteur().z - TF.z) < 5 ? visiteur() : null);
+    jeu22 = new THREE.Group(); jeu22.position.set(TF.x, 0.8, TF.z + 0.06); add(jeu22);
+    const tapis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.006, 0.42), new THREE.MeshStandardMaterial({ color: 0x5a1c20, roughness: 1 })); tapis.position.y = 0.003; jeu22.add(tapis);
+    for (let i = 0; i < 3; i++) { const m = O.creerCoupe(); jeu22.add(m); CP.push({ m, i, x: (i - 1) * 0.27, z: 0, y: 0, yc: 0 }); }
+    boule = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), new THREE.MeshStandardMaterial({ color: 0xc86a3a, roughness: 0.8 })); boule.visible = false; jeu22.add(boule);
+    cJeu22 = contour(jeu22, { epaisseur: 0.009 }); cPerceval = contour(perceval.f.groupe);
+    for (const c of CP) touchable(c.m, () => toucherJeu22(c));
+    tapis.userData.action = { type: 'objet', toucher: () => toucherJeu22(null) };
+    touchable(tricheur.f.groupe, () => toucherJeu22(null));
+    touchable(perceval.f.groupe, () => toucherPerceval());
+    dague = O.creerDague(); dague.visible = false; add(dague); dagueMain = O.creerDague(); dagueMain.visible = false; dagueMain.position.set(0, -0.28, -0.02); tricheur.f.bras[1].main.add(dagueMain);
+    anim.push(() => {
+      for (const c of CP) { c.y += (c.yc - c.y) * Math.min(1, DT * 9); c.m.position.set(c.x, 0.006 + c.y, c.z); c.m.rotation.x = -c.y * 2.2; }
+      if (dague.visible) { const e = T - vibre; dague.rotation.set(0.1 + (e < 1.4 ? 0.12 * Math.sin(e * 55) * Math.exp(-e * 3.5) : 0), 0.4, 0.14); }
+    });
+  }
+  const surSiege = () => { const v = visiteur(); return Math.hypot(v.x - SIEGE22.x, v.z - SIEGE22.z) < 0.7; };
+  const asseoir22 = () => placer({ ...SIEGE22, yaw: moteur?.portrait ? vers(SIEGE22, { x: TF.x, z: TF.z }) : -0.3, pitch: -0.24 }, 1.36);
+  function inviterAuJeu() {
+    if (etat22 === 'attente') lancer((function* () {
+      bloquer(true); const la = { x: TF.x, z: TF.z + 1.25 };
+      yield placer({ ...la, yaw: 0, pitch: 0.02 }); secoue.j = 22; secoue.t = T; yield 0.4;
+      // il ne bouge pas : il nous fait signe de jouer
+      tricheur.geste('table', false); tricheur.geste('inviter'); yield placer({ ...la, yaw: 0, pitch: -0.3 });
+      yield dire(tricheur, 'bonneteau1'); etat22 = 'invite'; cJeu22.montrer(true); bloquer(false);
+      message('Il bloque la case. Touchez les coupes pour jouer.');
+    })());
+    else if (etat22 === 'invite') message('Il bloque la case. Touchez les coupes pour jouer.');
+    else if (!surSiege()) asseoir22();
+  }
+  function toucherJeu22(c) {
+    if (principale || faites.has(22)) return;
+    if (etat22 === 'attente') { if (!duoDit && aTable()) lancer(ecouterPuis(22)); else inviterAuJeu(); return; }
+    if (etat22 === 'invite') { lancer(partie22()); return; }
+    if (etat22 !== 'choisir') return;
+    if (!surSiege()) { asseoir22(); return; }
+    if (c) { choisie = c.i; lancer(reveler22(c)); }
+  }
+  function toucherPerceval() {
+    if (principale || jour !== 22 || faites.has(22)) return;
+    if (etat22 === 'choisir' && echecs >= 1) lancer(percevalMontre());
+  }
+  const placeX = (i) => (i - 1) * 0.27;
+  // il mélange : des échanges deux par deux, en demi-cercle, de plus en plus vite
+  function* melanger(n, duree) {
+    tricheur.seuls('melanger'); tricheur.rythme = 5 / duree;
+    for (let k = 0; k < n; k++) {
+      const a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3, A = CP.find((c) => c.i === a), B = CP.find((c) => c.i === b), t0 = T;
+      yield () => { const u = Math.min(1, (T - t0) / duree), q = lisse(u); for (const [c, de, va, s] of [[A, a, b, 1], [B, b, a, -1]]) { c.x = placeX(de) + (placeX(va) - placeX(de)) * q; c.z = s * Math.sin(u * PI) * 0.09; } return u >= 1; };
+      A.i = b; B.i = a; A.z = B.z = 0;
+    }
+    tricheur.seuls('table');
+  }
+  function* manche22() {
+    // il montre la boulette sous la coupe du milieu, la recouvre, mélange
+    etat22 = 'melange'; const c = CP.find((q) => q.i === 1); tricheur.seuls('montrer'); tricheur.montreX = 0.95; tricheur.montreZ = 0.12;
+    boule.position.set(0, 0.028, 0); boule.visible = true; c.yc = 0.2; yield 1.1; c.yc = 0; yield 0.45; boule.visible = false;
+    yield* melanger(5 + echecs * 2, Math.max(0.2, 0.42 - echecs * 0.07));
+    etat22 = 'choisir'; cJeu22.montrer(true);
+    message(echecs >= 2 ? 'Perceval a l\'air sûr de lui… Touchez-le !' : 'Où est la boulette ? Touchez une coupe.');
+    if (echecs >= 1) { perceval.geste('doigt'); if (echecs >= 2) { cPerceval.montrer(true); cJeu22.montrer(false); eclairageCible = 0.5; if (surSiege() && moteur?.portrait) placer({ ...SIEGE22, yaw: vers(SIEGE22, { x: TF.x + 0.95, z: TF.z }), pitch: -0.14 }, 1.36); } }
+  }
+  function* partie22() {
+    bloquer(true); cJeu22.montrer(false); tricheur.seuls('table');
+    // Perceval vient s'asseoir à côté de nous
+    perceval.seuls(); let assis = false;
+    perceval.marcher([[D.x - 0.55, -0.5], [2.6, -2.2], [3.45, -3.55], [TF.x + 1.12, TF.z + 0.05]], 2.2, () => { assis = true; perceval.ry = cap(-1, 0); perceval.assisCible = 1; perceval.geste('table'); });
+    yield asseoir22(); yield () => assis; perceval.regard = () => ({ x: TF.x, z: TF.z }); yield 0.4;
+    yield* manche22(); bloquer(false);
+  }
+  function* reveler22(c) {
+    etat22 = 'revele'; cJeu22.montrer(false); cPerceval.montrer(false); eclairageCible = 1; perceval.geste('doigt', false);
+    if (moteur?.portrait) asseoir22();
+    c.yc = 0.2; yield 1.0;                                                         // vide, évidemment
+    const autre = CP.find((q) => q.i !== c.i); boule.position.set(autre.x, 0.028, 0); boule.visible = true; autre.yc = 0.2; tricheur.seuls('rire'); perceval.geste('non'); yield 1.5;
+    perceval.geste('non', false); c.yc = autre.yc = 0; yield 0.4; boule.visible = false; echecs++;
+    // la coupe du milieu pour recommencer
+    yield* manche22();
+  }
+  function* percevalMontre() {
+    etat22 = 'fin'; bloquer(true); cPerceval.montrer(false); cJeu22.montrer(false); eclairageCible = 1; perceval.seuls('montrer');
+    const c = CP.find((q) => q.i === 2) || CP[0]; perceval.montreX = 1.02; perceval.montreZ = 0.05;
+    yield asseoir22(); yield 0.9;
+    boule.position.set(c.x, 0.028, 0); boule.visible = true; c.yc = 0.22; yield 0.9;
+    tricheur.seuls('table'); tricheur.regard = () => perceval.a; yield dire(tricheur, 'bonneteau2'); yield 0.2;
+    // il se lève, plante sa dague dans la table, et s'en va
+    tricheur.assisCible = 0; perceval.seuls('table'); dagueMain.visible = true; tricheur.coup = 0; tricheur.seuls('poignard'); yield 0.7;
+    const t0 = T; yield () => { tricheur.coup = Math.min(1, (T - t0) / 0.13); return tricheur.coup >= 1; };
+    dagueMain.visible = false; dague.visible = true; dague.position.set(TF.x - 0.06, 0.765, TF.z - 0.24); vibre = T; dire(tricheur, 'bonneteau3', { crie: true }); yield 1.1;
+    tricheur.seuls(); tricheur.regard = null;
+    let parti = false; tricheur.marcher([[TF.x - 1.2, TF.z - 0.75], [0.6, -3.3], [-2.15, -1.2], [-2.15, 3.1], [0.2, 3.5], [P.PORTE.x, 6.0]], 2.1, () => { parti = true; });
+    yield 1.2; bloquer(false); moteur?.hauteur?.(); finir(22, 'La case 22 est libre !');
+    yield () => tricheur.a.z > 2.6; self.porte.cible = 1; yield () => parti; tricheur.f.groupe.visible = false; self.porte.cible = 0;
+    perceval.regard = null;
+    yield 1; if (!perceval.marche) perceval.marcher([[3.45, -3.55], [2.6, -2.2], [D.x - 0.55, -0.5], [D.x - 0.55, zB]], 1.7, () => { perceval.ry = PI; perceval.assisCible = 1; perceval.geste('table'); });
+  }
+
+  // ════ 23 — Le cul de chouette ════
+  const TJ = P.TABLE_JEU, SIEGE23 = { x: TJ.x - 1.2, z: TJ.z };
+  const DES = [], LANCERS = [[2, 5, 3], [6, 1, 6], [4, 4, 4]];
+  let partie23 = false, etat23 = '', nb = 0, cDes = null, gDes = null;
+  if (jour === 23) {
+    gDes = new THREE.Group(); gDes.position.set(TJ.x, 0.8, TJ.z); add(gDes);
+    for (let i = 0; i < 3; i++) { const m = O.creerDe(); gDes.add(m); DES.push({ m, p0: new THREE.Vector3(-0.42, 0.04, (i - 1) * 0.13), de: null }); m.position.copy(DES[i].p0); m.rotation.y = 0.3 * i; }
+    cDes = contour(gDes, { epaisseur: 0.007 }); touchable(gDes, () => toucherDes());
+    zone(1.3, 0.3, 1.2, TJ.x, 0.92, TJ.z, () => toucherDes());
+    anim.push(() => {
+      for (const d of DES) if (d.de) { const k = Math.min(1, (T - d.t0) / d.dur), u = 1 - (1 - k) * (1 - k); d.m.position.lerpVectors(d.de, d.a, u); d.m.position.y = 0.04 + Math.abs(Math.sin(k * PI * 2.5)) * 0.26 * (1 - k) * (1 - k * 0.5); d.m.quaternion.slerpQuaternions(d.q0, d.q1, u); const r = (1 - u) * 9; d.m.rotateX(r); d.m.rotateZ(r * 0.7); if (k >= 1) d.de = null; }
+    });
+  }
+  const asseoir23 = () => placer({ ...SIEGE23, yaw: -PI / 2, pitch: -0.3 }, 1.4);
+  const surSiege23 = () => Math.hypot(visiteur().x - SIEGE23.x, visiteur().z - SIEGE23.z) < 0.7;
+  function* sceneChouette() {
+    bloquer(true); const la = { ...SIEGE23 };
+    yield placer({ ...la, yaw: -PI / 2, pitch: 0.06 }); secoue.j = 23; secoue.t = T; yield 0.5;
+    tavernier.seuls(); let la2 = false; const ici = { x: 1.55, z: -2.75 };
+    tavernier.marcher([[-4.72, -2.9], [-2.2, -3.1], [ici.x, ici.z]], 3.0, () => { la2 = true; });
+    yield placer({ ...la, yaw: vers(la, ici) , pitch: -0.05 }); yield () => la2;
+    tavernier.ry = cap(la.x - ici.x, la.z - ici.z); tavernier.regard = visiteur; tavernier.geste('expliquer'); yield 0.25;
+    yield dire(tavernier, 'chouette1'); tavernier.seuls(); yield 0.15;
+    // à sa table, Karadoc est partant
+    const K = { x: karadoc.a.x, z: karadoc.a.z }; karadoc.seuls('hourra'); karadoc.regard = visiteur;
+    yield placer({ ...la, yaw: vers(la, K), pitch: -0.05 }); yield dire(karadoc, 'chouette2'); karadoc.seuls();
+    // tout le monde s'installe
+    let n = 0; const assis = (p, ry) => () => { p.ry = ry; p.assisCible = 1; p.regard = () => ({ x: TJ.x - 0.3, z: TJ.z }); p.geste('table'); n++; };
+    tavernier.marcher([[2.6, -3.35], [5.5, -3.3], [TJ.x + 0.95, TJ.z]], 2.5, assis(tavernier, cap(-1, 0)));
+    karadoc.marcher([[K.x, -0.5], [2.5, -1.1], [2.75, -3.2], [TJ.x, -3.25], [TJ.x, TJ.z - 0.95]], 2.6, assis(karadoc, PI));
+    chopeK.visible = false; perceval.seuls(); perceval.marcher([[D.x - 0.55, -0.55], [2.7, -0.25], [TJ.x, -0.2], [TJ.x, TJ.z + 0.95]], 2.1, assis(perceval, 0));
+    yield 0.7; yield asseoir23(); yield () => n === 3; yield 0.4;
+    partie23 = true; etat23 = 'lancer'; cDes.montrer(true); bloquer(false);
+    message('À vous : touchez les dés pour les lancer.');
+  }
+  function reprendreDes() { if (!surSiege23()) asseoir23(); if (etat23 === 'dire') proposer(); else message('Touchez les dés pour les lancer.'); }
+  function toucherDes() {
+    if (principale || faites.has(23)) return;
+    if (!partie23) { cases[23].avantOuverture?.(); return; }
+    if (!surSiege23()) { asseoir23(); return; }
+    if (etat23 === 'lancer') lancer(sceneLancer());
+  }
+  const proposer = () => moteur?.bouton?.('Cul de chouette !', () => lancer(sceneGagne()));
+  function* sceneLancer() {
+    etat23 = 'roule'; cDes.montrer(false); const L = LANCERS[nb++];
+    DES.forEach((d, i) => { const R = O.FACE_HAUT[L[i]], lacet = (Math.random() - 0.5) * 1.4; d.de = new THREE.Vector3(-0.55, 0.3, (i - 1) * 0.06); d.a = new THREE.Vector3(-0.04 + (i === 1 ? 0.14 : -0.04) + Math.random() * 0.05, 0.04, (i - 1) * 0.18 + (Math.random() - 0.5) * 0.05); d.q0 = d.m.quaternion.clone(); d.q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, lacet, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...R))); d.t0 = T; d.dur = 1.15 + i * 0.16; });
+    yield 1.7;
+    if (nb < 3) {
+      for (const p of [tavernier, karadoc]) p.geste('non'); yield 1.1; for (const p of [tavernier, karadoc]) p.geste('non', false);
+      etat23 = 'lancer'; cDes.montrer(true); message(nb === 1 ? 'Rien. Relancez les dés !' : 'Toujours rien. Encore une fois !'); return;
+    }
+    // les trois mêmes ! Tout le monde nous regarde… il faut le dire
+    for (const p of [tavernier, karadoc, perceval]) p.regard = visiteur;
+    yield 1.2; tavernier.geste('expliquer'); yield dire(tavernier, 'chouette3'); tavernier.geste('expliquer', false);
+    etat23 = 'dire'; proposer();
+  }
+  function* sceneGagne() {
+    etat23 = 'fini'; if (!surSiege23()) yield asseoir23();
+    perceval.geste('hourra'); dire(perceval, 'chouette4', { crie: true }); yield 0.5; karadoc.geste('hourra'); tavernier.geste('hourra');
+    yield 1.6; for (const p of [tavernier, karadoc, perceval]) { p.seuls('table'); p.regard = null; }
+    moteur?.hauteur?.(); finir(23, 'Gagné ! La case 23 peut s\'ouvrir.');
+  }
+
+  // ════ Le « champion » : la cage couverte, sur le comptoir ════
+  let cage = null, cCage = null, leve = 0, leveCible = 0;
+  if (ouvert) {
+    cage = O.creerCage(); cage.groupe.position.set(P.CAGE.x, C.h + 0.02, P.CAGE.z); cage.groupe.userData.ry = PI / 2 + 0.12; add(cage.groupe);
+    cCage = contour(cage.tissu, { epaisseur: 0.011 }); cCage.montrer(true);
+    touchable(cage.groupe, () => { if (!principale && cCage.actif && !tavernier.marche && tavernier.assis < 0.1 && tavernier.a.x < -4.3) lancer(sceneChampion()); });
+    zone(0.5, 0.5, 0.65, P.CAGE.x, C.h + 0.22, P.CAGE.z, cage.groupe.children[0].userData.action.toucher);
+    anim.push(() => { leve += (leveCible - leve) * Math.min(1, DT * 6); const r = leve > 0.1 ? 0 : Math.max(0, Math.sin(T * 0.9) * 1.6 - 0.5); cage.animer(T, { remue: Math.min(1, r), leve, regard: -0.2 }); });
+  }
+  function* sceneChampion() {
+    bloquer(true); const avant = { ...tavernier.g }, av = cTavernier.actif; cCage.montrer(false); cTavernier.montrer(false); const ecl = eclairageCible; eclairageCible = 1; tavernier.seuls();
+    const la = { x: -2.75, z: P.CAGE.z + 0.1 }; let ok = false; tavernier.marcher([[-4.62, P.CAGE.z + 0.75]], 1.9, () => { ok = true; tavernier.ry = cap(1, -0.25); });
+    yield placer({ ...la, yaw: PI / 2, pitch: -0.24 }); yield () => ok; tavernier.regard = visiteur; tavernier.geste('expliquer');
+    const fin = dire(tavernier, 'champion'); yield 1.6; leveCible = 1; yield fin; yield 1.2; leveCible = 0; yield 0.6; bloquer(false); principale = null;
+    tavernier.regard = null; tavernier.seuls(); tavernier.marcher([[DERRIERE.x, DERRIERE.z]], 1.6, () => { tavernier.ry = cap(1, 0); Object.assign(tavernier.g, avant); if (av) { cTavernier.montrer(true); eclairageCible = ecl; tavernier.regard = visiteur; } });
+    yield 20; cCage.montrer(true);
+  }
+  touchable(tavernier.f.groupe, () => {
+    if (principale || tavernier.marche) return;
+    if (jour === 21 && etape21 === 'commander') lancer(sceneCommande());
+    else if (tavernier.a.x < -4.3 && !tavernier.parle) lancer(sceneAccueil());
+  });
+  // toute la place derrière le comptoir répond, quand il faut commander
+  if (jour === 21) zone(0.9, 1.9, 1.5, DERRIERE.x + 0.1, 1.2, DERRIERE.z, () => { if (!principale && etape21 === 'commander') lancer(sceneCommande()); });
+  function* sceneAccueil() { tAccueil = T; tavernier.regard = visiteur; yield dire(tavernier, 'accueil'); tavernier.regard = null; }
+  let tAccueil = -99;
+
+  // ════ 24 — Le tavernier rentre, couvert de neige ════
+  let sortie = jour !== 24, flocons = null, neigeSur = null, kFlocons = 0;
+  if (jour === 24) {
+    if (faites.has(24)) sortie = true;
+    else {
+      tavernier.a.x = P.PORTE.x; tavernier.a.z = 6.4; tavernier.a.ry = tavernier.ry = 0; tavernier.f.groupe.visible = false; tavernier.seuls(); tavernier.gk = {};
+      const blanc = new THREE.MeshStandardMaterial({ color: 0xf2f6fc, roughness: 0.95 });
+      neigeSur = []; const tas = (parent, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, PI * 2, 0, PI / 2), blanc); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); neigeSur.push({ m, s: m.scale.clone() }); };
+      const f = tavernier.f; tas(f.tete, 0, 0.19, 0.01, 0.092, 0.06, 0.1); for (const s of [-1, 1]) { tas(f.haut, s * 0.17, 0.5, 0.01, 0.1, 0.065, 0.1); tas(f.bras[s].epaule, 0, 0.0, 0, 0.075, 0.08, 0.075); tas(f.bras[s].coude, 0, -0.1, -0.03, 0.05, 0.035, 0.07); } tas(f.haut, 0, 0.16, -0.2, 0.12, 0.06, 0.09); tas(f.tete, 0, 0.045, -0.085, 0.05, 0.03, 0.03);
+      // sa lanterne éclaire la salle endormie
+      const lg = enMain(f, -1, (F) => O.lanterne(F, M, 0, -0.42, 0)); lg.rotation.set(-2.1, 0, 0);
+      const fl = creerFlamme(0.34); fl.position.y = -0.28; lg.add(fl); flammes.push(fl);
+      const ll = new THREE.PointLight(0xffb870, 17, 8, 1.3); ll.position.set(-0.35, 1.25, -0.75); f.groupe.add(ll); anim.push(() => { ll.intensity = f.groupe.visible ? 17 * (1 + 0.07 * Math.sin(T * 11)) : 0; });
+      flocons = creerFlocons({ n: 160, cote: 2.2, hauteur: 2.4, taille: 0.045, vitesse: 1.5, opacite: 0 }); add(flocons.objet);
+      anim.push(() => { const k = (self.porte?.ouverture || 0) > 0.15 ? 1 : 0; kFlocons += (k - kFlocons) * Math.min(1, DT * 2); flocons.objet.material.opacity = kFlocons * 0.9; flocons.objet.visible = kFlocons > 0.01; if (flocons.objet.visible) flocons.animer(T, P.PORTE.x, P.Z1 - 0.5, 0); });
+    }
+  }
+  function* sceneNeige() {
+    bloquer(true); const la = { x: P.PORTE.x - 0.55, z: 2.2 };
+    yield placer({ ...la, yaw: vers(la, { x: P.PORTE.x, z: P.Z1 }), pitch: -0.02 }); yield 0.2;
+    self.porte.cible = 1; tavernier.f.groupe.visible = true; yield 0.7;
+    let ok = false; tavernier.regard = visiteur; tavernier.geste('frisson'); tavernier.marcher([[P.PORTE.x, 3.95]], 1.5, () => { ok = true; tavernier.ry = cap(la.x - P.PORTE.x, la.z - 3.95); }); yield () => ok; self.porte.cible = 0;
+    yield dire(tavernier, 'neige'); yield 0.2;
+    // il s'ébroue : la neige tombe
+    const t0 = T; tavernier.geste('non'); yield () => { const k = Math.min(1, (T - t0) / 0.9); for (const q of neigeSur) q.m.scale.copy(q.s).multiplyScalar(1 - 0.75 * k); return k >= 1; };
+    for (const q of neigeSur) q.m.visible = false; tavernier.seuls(); tavernier.regard = null;
+    tavernier.marcher([[-2.2, 3.3], [-2.4, -2.9], [-4.72, -2.95], [DERRIERE.x, DERRIERE.z]], 1.7, () => { tavernier.ry = cap(1, 0); tavernier.geste('essuyer'); });
+    yield 1.0; sortie = true; faites.add(24); bloquer(false); principale = null; message('Il neige ! Touchez la porte pour sortir.');
+  }
+  self.avantSortie = () => { if (principale) return true; if (sortie) return false; lancer(sceneNeige()); return true; };
+  // toucher le sol pendant une partie : on se lève, la partie attend
+  self.solTouche = () => false;
+
+  self.animer = (t, dt) => {
+    T = t; DT = dt;
+    eclairage += (eclairageCible - eclairage) * Math.min(1, dt * 2.5);
+    if (!occupe()) {
+      const v = visiteur();
+      // en passant devant leur table
+      if (ouvert && !principale && aTable()) {
+        const d = Math.hypot(v.x - D.x, v.z - (D.z - 0.4));
+        const neuf = jour === 20 && moteur?.regardee?.(20) && !dites.has('sloubi2');
+        if (d < 2.75 && (!duoDit || (neuf && T - tDuo > 4) || T - tDuo > 75)) lancer(parlerDuo(), true);
+      }
+      // en passant devant le comptoir
+      if (ouvert && !principale && !tavernier.marche && tavernier.a.x < -4.3 && !tavernier.parle && !perceval.parle && etape21 !== 'commander' && T - tAccueil > 90 && T - tDuo > 7 && v.x < -2.2 && Math.abs(v.z - DERRIERE.z) < 2) lancer(sceneAccueil(), true);
+    }
+    avancerPistes();
+    for (const f of anim) f();
+    for (const p of persos) p.animer(t, dt);
+    for (const c of contours) c.animer(t, dt);
+    gobeletEssuye.visible = torchon.visible = (tavernier.gk.essuyer ?? 0) > 0.3;
+  };
+  self.test = { get etat() { return { etape21, etat22, echecs, etat23, nb, duoDit, sortie, principale: !!principale, faites: [...faites] }; }, get persos() { return { tavernier, perceval, karadoc, tricheur }; }, CP };
+  return self;
+}

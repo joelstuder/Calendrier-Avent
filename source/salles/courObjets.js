@@ -15,6 +15,7 @@ const PROFIL_TONNEAU = [[0, 0], [0.3, 0], [0.34, 0.12], [0.37, 0.4], [0.34, 0.68
 const PROFIL_JARRE = [[0, 0], [0.16, 0], [0.24, 0.12], [0.27, 0.32], [0.2, 0.52], [0.12, 0.6], [0.14, 0.66], [0, 0.66]].map(([x, y]) => new THREE.Vector2(x, y));
 export function tonneau(F, M, x, z, { couche = false, ry = 0, k = 1 } = {}) {
   const g = new THREE.LatheGeometry(PROFIL_TONNEAU, 14);
+  if (couche) g.translate(0, -0.4, 0);                 // couché : centré sur ses cerclages
   if (couche) F.ajouter(M.boisTonneau, g, x, 0.37 * k, z, 0, ry, PI / 2, k, k, k, { monde: 1 });
   else F.ajouter(M.boisTonneau, g, x, 0, z, 0, ry, 0, k, k, k, { monde: 1 });
   for (const y of [0.14, 0.4, 0.66]) {

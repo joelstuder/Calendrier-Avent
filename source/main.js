@@ -13,6 +13,8 @@ import * as salleAManger from './salles/salleAManger.js';
 import * as chambreDuRoi from './salles/chambreDuRoi.js';
 import * as salleDuTrone from './salles/salleDuTrone.js';
 import * as cour from './salles/cour.js';
+import * as chemin from './salles/chemin.js';
+import * as taverne from './salles/taverne.js';
 
 const D = window.CALENDRIER || { annee: 2026, salles: [], cases: [], decor: [] };
 // Une entrée par salle modélisée. Les salles suivantes s'ajoutent ici, semaine après semaine.
@@ -21,7 +23,9 @@ const CONSTRUCTEURS = {
   'salle-a-manger': { construire: salleAManger.construireSalleAManger, ressources: salleAManger.ressources },
   'chambre-du-roi': { construire: chambreDuRoi.construireChambreDuRoi, ressources: chambreDuRoi.ressources },
   'salle-du-trone': { construire: salleDuTrone.construireSalleDuTrone, ressources: salleDuTrone.ressources },
-  'cour': { construire: cour.construireCour, ressources: cour.ressources }
+  'cour': { construire: cour.construireCour, ressources: cour.ressources },
+  'chemin': { construire: chemin.construireChemin, ressources: chemin.ressources },
+  'taverne': { construire: taverne.construireTaverne, ressources: taverne.ressources }
 };
 
 const $ = (s) => document.querySelector(s);
@@ -92,8 +96,9 @@ function marquerVu(j) {
 
 // ── Petits messages ──
 let minuteurToast = 0;
-function toast(msg) {
+function toast(msg, { bas = false } = {}) {
   const el = $('#toast');
+  el.classList.toggle('bas', bas);      // en bas de l'écran, pour ne pas cacher une scène
   el.textContent = msg; el.hidden = false;
   clearTimeout(minuteurToast);
   minuteurToast = setTimeout(() => { el.hidden = true; }, 2800);
@@ -120,22 +125,25 @@ function couperSon() {
   for (const s of sourcesCourantes) { try { s.stop(); } catch { /* déjà fini */ } }
   sourcesCourantes = [];
 }
-// Joue un ou plusieurs fichiers à la suite
+// Joue un ou plusieurs fichiers à la suite ; renvoie la durée totale (s), ou 0 si rien n'a été joué
 async function jouer(urls) {
   const liste = [].concat(urls).filter(Boolean);
-  if (!audioCtx || !sonActif || !liste.length) return;
+  if (!audioCtx || !sonActif || !liste.length) return 0;
   try {
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     const bufs = await Promise.all(liste.map(tampon));
     couperSon();
-    let t = audioCtx.currentTime + 0.02;
+    const t0 = audioCtx.currentTime + 0.02;
+    let t = t0;
     for (const b of bufs) {
       const s = audioCtx.createBufferSource();
       s.buffer = b; s.connect(audioCtx.destination); s.start(t);
       sourcesCourantes.push(s);
       t += b.duration + 0.6;
     }
+    return t - t0 - 0.6;
   } catch { /* fichier absent ou format non pris en charge */ }
+  return 0;
 }
 
 // ── Plein écran (demandé au moment du toucher, seul moment où le navigateur l'accepte) ──
@@ -279,9 +287,10 @@ const salleVoisine = (id, sens) => { const i = D.salles.findIndex((s) => s.id ==
 // alors que sa seule case est la 24), sinon son premier jour de case.
 const premierJour = (s) => (s?.ouverture ? +s.ouverture : s?.jours?.length ? Math.min(...s.jours) : 25);
 const salleParId = (id) => D.salles.find((s) => s.id === id) || null;
-const etat ={ yaw: 0, pitch: -0.04, cible: null, glisse: null, parcours: null };
+const etat = { yaw: 0, pitch: -0.04, cible: null, suite: [], glisse: null, parcours: null, oeil: OEIL, oeilCible: OEIL };
 const gifs = new Map();
 let modaleOuverte = false;
+const regardees = new Set();      // épisodes ouverts depuis le chargement de la page
 let sequenceEnCours = false;
 
 // Libère la mémoire de la salle qu'on quitte (une seule salle chargée à la fois)
@@ -314,6 +323,7 @@ async function chargerSalle(id, progres) {
   const def = CONSTRUCTEURS[id];
   const res = await chargerRessources(def.ressources, progres);
   if (salle) { scene.remove(salle.groupe); liberer(salle.groupe); gifs.clear(); }
+  boutonAction(null); etat.oeil = etat.oeilCible = OEIL; etat.suite = [];
   salle = def.construire({ decor: D.decor || [], res, moteur });
   salle.id = id;
   // Les portes mènent aux salles voisines dans l'ordre de calendrier.js (et s'ouvrent à leur premier jour).
@@ -427,6 +437,17 @@ function viser(x, y) {
 function allerA(arret, fin, dureeMin = 0.35) {
   const p = resoudre(arret.x, arret.z);
   const A = { x: camera.position.x, z: camera.position.z };
+  // une salle encombrée (la taverne) donne elle-même son itinéraire entre les tables
+  const etapes = salle.itineraire?.(A, p);
+  if (etapes?.length) {
+    const courbe = new THREE.CatmullRomCurve3([A, ...etapes, p].map((q) => new THREE.Vector3(q.x, 0, q.z)), false, 'centripetal');
+    etat.cible = null; etat.suite = [];
+    etat.glisse = {
+      de: { x: A.x, z: A.z, yaw: etat.yaw, pitch: etat.pitch }, vers: { x: p.x, z: p.z, yaw: arret.yaw, pitch: arret.pitch ?? -0.02 },
+      courbe, t: 0, dur: clamp(courbe.getLength() / 2.9, dureeMin, 5), fin
+    };
+    return;
+  }
   // si la table (ou un autre meuble) est sur le chemin, on la contourne par une courbe
   let C = null;
   const dx = p.x - A.x, dz = p.z - A.z, len2 = dx * dx + dz * dz;
@@ -445,7 +466,7 @@ function allerA(arret, fin, dureeMin = 0.35) {
     }
   }
   const longueur = C ? (Math.hypot(C.x - A.x, C.z - A.z) + Math.hypot(p.x - C.x, p.z - C.z)) * 0.8 : Math.sqrt(len2);
-  etat.cible = null;
+  etat.cible = null; etat.suite = [];
   etat.glisse = {
     de: { x: A.x, z: A.z, yaw: etat.yaw, pitch: etat.pitch },
     vers: { x: p.x, z: p.z, yaw: arret.yaw, pitch: arret.pitch ?? -0.02 },
@@ -456,15 +477,33 @@ function allerA(arret, fin, dureeMin = 0.35) {
 
 // Parcours en 3D le long d'une suite de points (ex. montée d'un escalier en colimaçon derrière une porte).
 // Le regard suit la direction de la marche (un peu vers le haut quand on monte) ; la hauteur des yeux suit les points.
-function suivreParcours(points, duree, fin) {
+// options : regulier (allure constante, pour un long chemin), presque (appelé 0,9 s avant la fin : le fondu),
+// abreger (un toucher coupe court : fondu et on arrive)
+function suivreParcours(points, duree, fin, { regulier = false, presque = null, abreger = false } = {}) {
   const courbe = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p.x, p.y ?? OEIL, p.z)), false, 'centripetal');
-  etat.cible = null; etat.glisse = null;
-  etat.parcours = { courbe, t: 0, dur: duree, fin, avance: Math.min(0.15, 2.0 / courbe.getLength()) };
+  etat.cible = null; etat.suite = []; etat.glisse = null;
+  etat.parcours = { courbe, t: 0, dur: duree, fin, regulier, presque, abreger, avance: Math.min(0.15, (regulier ? 3.5 : 2.0) / courbe.getLength()) };
+  if (abreger) toast('Touchez l\'écran pour abréger le trajet.');
+}
+// allure constante, avec un départ et une arrivée en douceur
+const regulierement = (k, a = 0.12) => { const v = 1 / (1 - a); return k < a ? v * k * k / (2 * a) : k > 1 - a ? 1 - v * (1 - k) * (1 - k) / (2 * a) : v * (k - a / 2); };
+function abregerParcours() {
+  const pc = etat.parcours;
+  if (!pc?.abreger) return;
+  pc.abreger = false;
+  $('#fondu').classList.add('actif');
+  setTimeout(() => {
+    if (etat.parcours !== pc) return;
+    const depart = !!pc.presque;            // on quittait la salle : la suite se charge de lever le fondu
+    pc.t = 1; pc.presque = null; avancerParcours(1);
+    if (!depart) $('#fondu').classList.remove('actif');
+  }, 850);
 }
 function avancerParcours(dt) {
   const pc = etat.parcours;
   pc.t = Math.min(1, pc.t + dt / pc.dur);
-  const u = lisse(pc.t);
+  if (pc.presque && (1 - pc.t) * pc.dur < 0.9) { pc.presque(); pc.presque = null; }
+  const u = pc.regulier ? regulierement(pc.t) : lisse(pc.t);
   pc.courbe.getPointAt(u, camera.position);
   // on regarde un peu plus loin sur le chemin (dans un colimaçon, le regard anticipe le virage)
   const d = pc.courbe.getPointAt(Math.min(1, u + pc.avance)).sub(camera.position);
@@ -478,7 +517,8 @@ function avancerParcours(dt) {
 }
 
 function toucher(x, y) {
-  if (sequenceEnCours || etat.parcours) return;
+  if (etat.parcours) { abregerParcours(); return; }
+  if (sequenceEnCours) return;
   const h = viser(x, y);
   if (!h) return;
   const a = h.object.userData.action;
@@ -487,7 +527,13 @@ function toucher(x, y) {
   else if (a?.type === 'retour') toucherPorte(a.porte || salle.porteRetour);
   else if (a?.type === 'livre') allerVersLivre();
   else if (a?.type === 'objet') a.toucher?.(h);
-  else if (h.object.userData.sol) { etat.glisse = null; etat.cible = resoudre(h.point.x, h.point.z); }
+  else if (h.object.userData.sol) {
+    if (salle.solTouche?.(h.point)) return;       // une scène en cours peut refuser (ou terminer d'abord ce qu'elle fait)
+    etat.glisse = null; etat.oeilCible = OEIL;
+    const but = resoudre(h.point.x, h.point.z);
+    etat.suite = [...(salle.itineraire?.(camera.position, but) || []), but];
+    etat.cible = etat.suite.shift();
+  }
 }
 
 // Rectangle à l'écran de l'intérieur d'une case (point de départ de l'agrandissement)
@@ -502,7 +548,9 @@ function rectCase(c) {
 function ouvrirDepuisMur(j) {
   if (!estOuverte(j)) { toast(`Patience ! Cette case s'ouvre le ${j} décembre.`); return; }
   const c = salle.cases[j];
+  if (c.avantOuverture?.()) return;        // une petite scène doit se jouer d'abord (la taverne)
   demanderPleinEcran();
+  etat.oeilCible = OEIL;
   sequenceEnCours = true;
   // on recule davantage sur un téléphone en hauteur, pour voir toute la case s'ouvrir
   // (une grande case haut placée, comme la 24 de la cour, donne sa propre distance)
@@ -562,17 +610,19 @@ async function arriverDans(id, depuis = '', sens = 0) {
     // on regarde d'emblée dans le sens de la marche (sinon la caméra pivoterait pendant le fondu)
     etat.yaw = Math.atan2(-(pts[1].x - pts[0].x), -(pts[1].z - pts[0].z)); etat.pitch = 0;
     porte.ouverture = 1; porte.cible = 1;
-    suivreParcours(pts, porte.parcours.duree * 0.85, () => { porte.cible = 0; });
+    const pc = porte.parcours;
+    suivreParcours(pts, pc.dureeArrivee ?? pc.duree * 0.85, () => { porte.cible = 0; porte.apresArrivee?.(); }, { regulier: pc.regulier, abreger: pc.abregerArrivee?.() });
   } else if (porte && !MOUVEMENT_REDUIT) {
     // on sort de l'embrasure de la porte, qui se referme derrière nous
     const s = porte.seuil || devantPorte(porte, 0.9);
     camera.position.set(s.x, OEIL, s.z);
     etat.yaw = arrivee.yaw; etat.pitch = arrivee.pitch ?? 0;
     porte.ouverture = 1; porte.cible = 1;
-    allerA(arrivee, () => { porte.cible = 0; }, 1.3);
+    allerA(arrivee, () => { porte.cible = 0; porte.apresArrivee?.(); }, 1.3);
   } else {
     camera.position.set(arrivee.x, OEIL, arrivee.z);
     etat.yaw = arrivee.yaw; etat.pitch = arrivee.pitch ?? 0;
+    porte.apresArrivee?.();
   }
 }
 
@@ -602,9 +652,7 @@ function passerLaPorte(quelle = 1) {
       if (p.parcours && !MOUVEMENT_REDUIT) {
         // la salle a prévu un chemin derrière la porte (escalier…) : on le suit, puis fondu au noir
         const duree = p.parcours.duree || 5;
-        suivreParcours(p.parcours.points, duree);
-        setTimeout(() => fondu.classList.add('actif'), (duree - 0.9) * 1000);
-        setTimeout(arrivee, duree * 1000 + 100);
+        suivreParcours(p.parcours.points, duree, arrivee, { regulier: p.parcours.regulier, abreger: p.parcours.abreger?.(), presque: () => fondu.classList.add('actif') });
         return;
       }
       // on avance à travers la porte pendant que l'écran s'assombrit
@@ -661,9 +709,9 @@ canvas.addEventListener('pointercancel', () => { ptr = null; });
 const touches = new Set();
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (modaleOuverte) fermerModale(); else if (lectureOuverte) fermerLecture(); else $('#grille').hidden = true; return; }
-  if (modaleOuverte || livreOuvert || lectureOuverte || sequenceEnCours || e.target.closest?.('input, textarea, select')) return;
+  if (modaleOuverte || livreOuvert || lectureOuverte || sequenceEnCours || etat.parcours || e.target.closest?.('input, textarea, select')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'z', 'q'].includes(e.key)) {
-    touches.add(e.key); etat.cible = null; etat.glisse = null; e.preventDefault();
+    touches.add(e.key); etat.cible = null; etat.suite = []; etat.glisse = null; etat.oeilCible = OEIL; e.preventDefault();
   }
 });
 addEventListener('keyup', (e) => touches.delete(e.key));
@@ -694,7 +742,7 @@ function boucle() {
   // marche vers un point touché
   if (etat.cible) {
     const dx = etat.cible.x - camera.position.x, dz = etat.cible.z - camera.position.z, d = Math.hypot(dx, dz);
-    if (d < 0.04) etat.cible = null;
+    if (d < (etat.suite.length ? 0.25 : 0.04)) etat.cible = etat.suite.shift() || null;
     else {
       const pas = Math.min(d, 2.6 * dt);
       const p = resoudre(camera.position.x + (dx / d) * pas, camera.position.z + (dz / d) * pas);
@@ -707,7 +755,12 @@ function boucle() {
     const g = etat.glisse;
     g.t = Math.min(1, g.t + dt / g.dur);
     const k = lisse(g.t);
-    if (g.ctrl) {
+    if (g.courbe) {
+      // le long d'un itinéraire : on regarde où l'on va, puis on se tourne vers le but sur la fin
+      const q = g.courbe.getPointAt(k), d = g.courbe.getTangentAt(Math.min(0.999, k));
+      camera.position.x = q.x; camera.position.z = q.z;
+      etat.yaw = angleVers(etat.yaw, g.t > 0.62 ? g.vers.yaw : Math.atan2(-d.x, -d.z), g.t >= 1 ? 1 : Math.min(1, dt * (g.t > 0.62 ? 5 : 3.2)));
+    } else if (g.ctrl) {
       const u = 1 - k;
       camera.position.x = u * u * g.de.x + 2 * u * k * g.ctrl.x + k * k * g.vers.x;
       camera.position.z = u * u * g.de.z + 2 * u * k * g.ctrl.z + k * k * g.vers.z;
@@ -715,20 +768,20 @@ function boucle() {
       camera.position.x = g.de.x + (g.vers.x - g.de.x) * k;
       camera.position.z = g.de.z + (g.vers.z - g.de.z) * k;
     }
-    etat.yaw = angleVers(g.de.yaw, g.vers.yaw, k);
+    if (!g.courbe) etat.yaw = angleVers(g.de.yaw, g.vers.yaw, k);
     etat.pitch = g.de.pitch + (g.vers.pitch - g.de.pitch) * k;
     if (g.t >= 1) { etat.glisse = null; g.fin?.(); }
   }
 
   if (etat.parcours) avancerParcours(dt);
   else {
-    camera.position.y = OEIL;
+    etat.oeil += (etat.oeilCible - etat.oeil) * Math.min(1, dt * 4);      // assis à une table, on est plus bas
+    camera.position.y = etat.oeil + (salle.relief?.(camera.position.x, camera.position.z) || 0);
     camera.rotation.set(etat.pitch, etat.yaw, 0);
   }
 
   salle.animer(t);
-  salle.porte?.animer(dt);
-  salle.porteRetour?.animer(dt);
+  for (const p of salle.toutesPortes) p.animer?.(dt);
   const auj = jourDuCalendrier();
   for (const c of Object.values(salle.cases)) {
     // volets : ouverture amortie, avec un léger rebond
@@ -819,6 +872,7 @@ function agrandir(rect, fin) {
 function ouvrirModale(j, rect) {
   const d = infos(j);
   modaleJour = j;
+  regardees.add(j);
   agrandir(rect, () => {
     modaleOuverte = true;
     $('#mJour').textContent = `${j} décembre`;
@@ -1022,8 +1076,35 @@ const moteur = {
   // où se trouve le visiteur (position de la caméra au sol, direction du regard)
   visiteur: () => ({ x: camera.position.x, z: camera.position.z, yaw: etat.yaw }),
   // jouer un son (respecte « Son activé » ; ne joue rien tant que le son n'est pas débloqué par un toucher)
-  jouer: (url) => jouer(url)
+  // renvoie (promesse) la durée du son en secondes, 0 s'il n'y en a pas
+  jouer: (url) => jouer(url),
+  // passer une porte donnée de la salle (avec sa cinématique)
+  passerPorte: (p) => passerLaPorte(p),
+  // ouvrir une case comme si on l'avait touchée
+  ouvrirCase: (j) => { if (!sequenceEnCours) ouvrirDepuisMur(j); },
+  // vrai si l'épisode de ce jour a été ouvert depuis le chargement de la page
+  regardee: (j) => regardees.has(j),
+  // pendant une scène : empêche de toucher, de marcher et de tourner la tête
+  bloquer: (oui) => { sequenceEnCours = !!oui; },
+  // emmener le visiteur quelque part même pendant une scène
+  placer: (arret, fin, dureeMin) => allerA(arret, fin, dureeMin),
+  // hauteur des yeux (assis à une table : 1,25 ; sans argument : debout)
+  hauteur: (h = OEIL) => { etat.oeilCible = h; },
+  // gros bouton en bas de l'écran pendant une scène (null pour l'enlever)
+  bouton: (texte, action) => boutonAction(texte, action),
+  get portrait() { return innerWidth < innerHeight; },
+  mouvementReduit: MOUVEMENT_REDUIT
 };
+
+// ── Bouton d'une scène (« Cul de chouette ! ») ──
+let actionBouton = null;
+function boutonAction(texte, action = null) {
+  const b = $('#btnAction');
+  actionBouton = texte ? action : null;
+  b.hidden = !texte;
+  if (texte) { b.textContent = texte; $('#toast').hidden = true; }
+}
+$('#btnAction').addEventListener('click', () => { const a = actionBouton; boutonAction(null); a?.(); });
 
 // ── Vue simple : grille des 24 cases ──
 function majGrille() {
@@ -1037,7 +1118,7 @@ function majGrille() {
   };
   // Seules les salles déjà ouvertes sont nommées ; les suivantes restent une surprise
   // (leurs cases sont regroupées sans nom ni découpage par salle).
-  const ouvertes = D.salles.filter((s) => estOuverte(premierJour(s)));
+  const ouvertes = D.salles.filter((s) => s.jours.length && estOuverte(premierJour(s)));   // (le chemin de la taverne n'a pas de case)
   const aVenir = D.salles.filter((s) => !estOuverte(premierJour(s))).flatMap((s) => s.jours);
   $('#gContenu').innerHTML = ouvertes.map((s) => {
     const ici = salle && s.id === salle.id;
@@ -1185,9 +1266,10 @@ async function demarrer() {
   }
   const i = ordre.indexOf(depart);
   if (jourDuCalendrier() === premierJourDepart) {
-    const veille = sDepart?.departPremierJour;
-    if (veille && CONSTRUCTEURS[veille]) { cinematiquePorte = true; depart = veille; }
-    else if (!veille && i > 0) { cinematiquePorte = true; depart = ordre[i - 1]; }
+    // (plusieurs salles possibles : la première qui est construite)
+    const veilles = [].concat(sDepart?.departPremierJour || []), veille = veilles.find((v) => CONSTRUCTEURS[v]);
+    if (veille) { cinematiquePorte = true; depart = veille; }
+    else if (!veilles.length && i > 0) { cinematiquePorte = true; depart = ordre[i - 1]; }
   }
   const avecLivre = !renderer || depart === ordre[0];
   if (!avecLivre) {

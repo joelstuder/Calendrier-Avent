@@ -141,7 +141,7 @@ export function construireCour({ res, moteur }) {
   const bannieres = [];
   const chateau = construireChateau({ F, M, add, bannieres });
   construireRemparts({ F, M });
-  const grandePorte = construireGrandePorte({ F, M, add, bannieres });
+  const grandePorte = construireGrandePorte({ F, M, add, bannieres, ...(jour >= 20 ? { dehors: { chemin: `textures/chemin-vue${jour >= 24 ? '-neige' : ''}.jpg` } } : {}) });
   const chapelle = construireChapelle({ F, M, add });
   const labo = construireLabo({ F, M, add });
 

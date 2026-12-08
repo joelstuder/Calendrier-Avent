@@ -81,6 +81,10 @@ h1 .suite{padding-bottom:.08em}
 #aide.estompe{opacity:0}
 #apercu{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 54px);padding:0 4px 0 12px;background:var(--rouge);border-radius:6px;font-size:15px;z-index:6}
 #toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);margin:0;padding:14px 20px;max-width:min(90vw,420px);background:rgba(241,226,192,.96);color:var(--encre);border:2px solid var(--or);border-radius:4px;font-size:19px;font-weight:700;text-align:center;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.bas{top:auto;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 20px));transform:translateX(-50%);width:max-content}
+#btnAction{position:fixed;left:50%;bottom:max(13vh,calc(env(safe-area-inset-bottom) + 90px));transform:translateX(-50%);z-index:14;font-size:clamp(22px,5vw,30px);padding:16px 30px;box-shadow:0 10px 34px rgba(0,0,0,.6),0 0 0 4px rgba(224,178,76,.35);animation:appelle 1.1s ease-in-out infinite alternate}
+#btnAction[hidden]{display:none}
+@keyframes appelle{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
 #fondu{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:15}
 #fondu.actif{opacity:1}
 
@@ -145,5 +149,5 @@ blockquote{margin:6px auto 4px;max-width:620px;font:italic 500 clamp(24px,5.4vw,
 .lecture .ajout{color:#4a1a10;font-weight:700}
 .lecture .note{display:block;margin-top:1px;font-size:.82em;color:#6a4a2a}
 .lecture .btn{display:flex;margin:0 auto;background:var(--encre)}
-@media (prefers-reduced-motion:reduce){#arrivee,#livre,.livre,.page.droite,#fondu,#aide,#ouverture{transition:none}#mRevel,#lecture{animation:none}}
+@media (prefers-reduced-motion:reduce){#arrivee,#livre,.livre,.page.droite,#fondu,#aide,#ouverture{transition:none}#mRevel,#lecture,#btnAction{animation:none}}
 @media (max-width:600px){.outils .btn span{display:none}.outils .btn{width:44px;padding:0}}

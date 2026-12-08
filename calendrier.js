@@ -43,7 +43,10 @@ window.CALENDRIER = {
     // sa case (la 24) se voit dès le 14 ; le 24, on y revient depuis la taverne, sous la neige
     { id: "cour",           nom: "La cour du château",         jours: [24], ouverture: 14, departPremierJour: "taverne" },
     { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19], departPremierJour: "salle-du-trone" },
-    { id: "taverne",        nom: "La taverne",                 jours: [20, 21, 22, 23] }
+    // le chemin de la forêt, entre la Grande Porte de la cour et la taverne (pas de case)
+    { id: "chemin",         nom: "Le chemin de la taverne",    jours: [], ouverture: 20 },
+    // le 20, on part du labo de Merlin (ou de la cour, si le labo n'est pas construit)
+    { id: "taverne",        nom: "La taverne",                 jours: [20, 21, 22, 23], departPremierJour: ["labo-merlin", "cour"] }
   ],
 
   cases: [
