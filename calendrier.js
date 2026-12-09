@@ -91,8 +91,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Pour savoir s'il va y avoir du vent, il faut mettre son doigt dans le cul du coq.", personnage: "Kadoc", gif: "medias/10.gif", mp3: "medias/10.mp3", mp4: "medias/10.mp4" }
       ] },
-    { jour: 11, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 11, episode: "Livre II — Le Portrait", youtube: "https://www.youtube.com/watch?v=Z1GVYfPYcYI", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Vous, vous devriez arrêter de sourire, parce que je vous promets, ça devient vraiment malsain.", personnage: "Arthur", gif: "medias/11.gif", mp3: "medias/11.mp3", mp4: "medias/11.mp4" }
+      ] },
     { jour: 12, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 13, episode: "", youtube: "", debut: 0, fin: 0,
