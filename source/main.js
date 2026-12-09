@@ -391,7 +391,7 @@ function majCase(j) {
   const lignes = R.map(guillemets);
   const persos = [...new Set(R.map((r) => r.personnage).filter(Boolean))];
   if (persos.length === 1) lignes.push('— ' + persos[0]);
-  remplacerTexture(c.plaque.material, T.parchemin(lignes, { taille: 40 }));
+  remplacerTexture(c.plaque.material, T.parchemin(lignes, { taille: 40, siTropLong: { W: 1088, H: 400, taille: 64 } }));
   const texte = () => remplacerTexture(c.ecran.material, T.parchemin(R.map(guillemets), { W: 512, H: 376, taille: 40, titre: d.episode || '' }));
   const urls = R.map((r) => r.gif).filter(Boolean);
   if (urls.length && !gifs.has(j)) {

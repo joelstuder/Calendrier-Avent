@@ -214,17 +214,26 @@ export function faceEcu(jour) {
   return t;
 }
 
+// Coupe un texte en lignes d'au plus `largeur` pixels (police déjà réglée sur g)
+function couper(g, texte, largeur) {
+  const res = [];
+  let cur = '';
+  for (const m of texte.split(' ')) {
+    const test = cur ? cur + ' ' + m : m;
+    if (g.measureText(test).width > largeur && cur) { res.push(cur); cur = m; } else cur = test;
+  }
+  if (cur) res.push(cur);
+  return res;
+}
+
 // Parchemin avec texte (plaques, répliques de décor, cadres sans GIF)
-export function parchemin(lignes, { W = 512, H = 256, taille = 38, titre = '', sceau = false } = {}) {
-  const r = rng(lignes.join('').length + 3);
-  const [c, g] = toile(W, H);
-  const gr = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * .7);
-  gr.addColorStop(0, '#efe0bd'); gr.addColorStop(1, '#c9ab76');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  grain(g, W, H, r, 5000, 0.08);
-  g.strokeStyle = 'rgba(90,55,20,0.55)'; g.lineWidth = 3;
-  g.strokeRect(12, 12, W - 24, H - 24);
-  g.fillStyle = '#3b2410';
+// `remplir` : le texte prend toute la largeur, en lignes de longueur égale,
+// avec la plus grande police qui tient.
+// `siTropLong` : { W, H, taille } → si le texte ne tient pas à la taille demandée
+// (longue réplique), on passe à `remplir` avec ces dimensions (plaque sous une case révélée).
+export function parchemin(lignes, { W = 512, H = 256, taille = 38, titre = '', sceau = false, remplir = false, siTropLong = null } = {}) {
+  if (remplir) return parcheminRempli(lignes, { W, H, taille });
+  const [c, g] = fondParchemin(lignes, W, H);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   let y0 = H / 2;
   if (titre) {
@@ -248,6 +257,7 @@ export function parchemin(lignes, { W = 512, H = 256, taille = 38, titre = '', s
   }
   let t = taille;
   while (lignesFinales.length * t * 1.15 > H - (titre ? 110 : 60) && t > 16) t -= 2;
+  if (siTropLong && t < taille) return parcheminRempli(lignes, siTropLong);
   g.font = `italic ${t}px ${POLICE_TEXTE}`;
   const total = lignesFinales.length * t * 1.15;
   lignesFinales.forEach((l, i) => {
@@ -259,6 +269,50 @@ export function parchemin(lignes, { W = 512, H = 256, taille = 38, titre = '', s
     g.fillStyle = '#8c1a1a';
     g.beginPath(); g.arc(W - 60, H - 56, 30, 0, 7); g.fill();
     g.fillStyle = '#b8322c'; g.beginPath(); g.arc(W - 63, H - 59, 21, 0, 7); g.fill();
+  }
+  return versTexture(c);
+}
+
+function fondParchemin(lignes, W, H) {
+  const r = rng(lignes.join('').length + 3);
+  const [c, g] = toile(W, H);
+  const gr = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * .7);
+  gr.addColorStop(0, '#efe0bd'); gr.addColorStop(1, '#c9ab76');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  grain(g, W, H, r, Math.round(5000 * W * H / (512 * 256)), 0.08);
+  const bord = Math.round(12 * H / 256);
+  g.strokeStyle = 'rgba(90,55,20,0.55)'; g.lineWidth = 3 * H / 256;
+  g.strokeRect(bord, bord, W - 2 * bord, H - 2 * bord);
+  g.fillStyle = '#3b2410';
+  return [c, g];
+}
+
+function parcheminRempli(lignes, { W, H, taille }) {
+  const [c, g] = fondParchemin(lignes, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const marge = 0.045 * W, largeur = W - 2 * marge, hauteurDispo = H * 0.85;
+  const signature = (l) => l.startsWith('—');
+  const police = (t, l) => signature(l) ? `${Math.round(t * .8)}px ${POLICE_TEXTE}` : `italic ${t}px ${POLICE_TEXTE}`;
+  const decouper = (t, larg) => lignes.flatMap((l) => { g.font = police(t, l); return couper(g, l, larg).map((s) => ({ s, l })); });
+  const hauteur = (t, ls) => ls.reduce((h, x) => h + (signature(x.l) ? 0.95 : 1.07) * t, 0);
+  // la plus grande police qui tient en hauteur, en coupant sur toute la largeur
+  let t = taille, ls = decouper(t, largeur);
+  while (hauteur(t, ls) > hauteurDispo && t > 16) { t -= 1; ls = decouper(t, largeur); }
+  // lignes égales : la plus petite largeur qui garde le même nombre de lignes, paragraphe par paragraphe
+  ls = lignes.flatMap((l) => {
+    g.font = police(t, l);
+    const n = couper(g, l, largeur).length;
+    let bas = largeur * 0.3, haut = largeur;
+    for (let k = 0; k < 18 && n > 1; k++) { const m = (bas + haut) / 2; if (couper(g, l, m).length > n) bas = m; else haut = m; }
+    return couper(g, l, n > 1 ? haut : largeur).map((s) => ({ s, l }));
+  });
+  const total = hauteur(t, ls);
+  let y = H / 2 - total / 2;
+  for (const x of ls) {
+    const h = (signature(x.l) ? 0.95 : 1.07) * t;
+    g.font = police(t, x.l);
+    g.fillText(x.s, W / 2, y + h / 2);
+    y += h;
   }
   return versTexture(c);
 }
