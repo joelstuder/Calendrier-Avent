@@ -87,8 +87,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Non, moi j'crois qu'il faut qu'vous arrêtiez d'essayer de dire des trucs. Ça vous fatigue, déjà, et pour les autres, vous vous rendez pas compte de c'que c'est. Moi, quand vous faites ça, ça me fout une angoisse… j'pourrais vous tuer, j'crois. De chagrin, hein ! J'vous jure, c'est pas bien. Il faut plus que vous parliez avec des gens.", personnage: "Arthur", gif: "medias/09.gif", mp3: "medias/09.mp3", mp4: "medias/09.mp4" }
       ] },
-    { jour: 10, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 10, episode: "Livre II — O'Brother", youtube: "https://www.youtube.com/watch?v=B6XYF_3n894", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Pour savoir s'il va y avoir du vent, il faut mettre son doigt dans le cul du coq.", personnage: "Kadoc", gif: "medias/10.gif", mp3: "medias/10.mp3", mp4: "medias/10.mp4" }
+      ] },
     { jour: 11, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 12, episode: "", youtube: "", debut: 0, fin: 0,
