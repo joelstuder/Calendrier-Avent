@@ -99,8 +99,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Ben moi, en général, je lui réponds « merde ». En principe, ça colle avec tout.", personnage: "Léodagan", gif: "medias/12.gif", mp3: "medias/12.mp3", mp4: "medias/12.mp4" }
       ] },
-    { jour: 13, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 13, episode: "Livre III — L'Abstinent", youtube: "https://www.youtube.com/watch?v=EuSTA_pbOzQ", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Je voulais savoir si vous comptiez vous payer ma fiole encore pendant longtemps.", personnage: "Guenièvre", gif: "medias/13.gif", mp3: "medias/13.mp3", mp4: "medias/13.mp4" }
+      ] },
     { jour: 14, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 15, episode: "", youtube: "", debut: 0, fin: 0,
