@@ -95,8 +95,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Vous, vous devriez arrêter de sourire, parce que je vous promets, ça devient vraiment malsain.", personnage: "Arthur", gif: "medias/11.gif", mp3: "medias/11.mp3", mp4: "medias/11.mp4" }
       ] },
-    { jour: 12, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 12, episode: "Livre IV — Tous les matins du monde (2e partie)", youtube: "https://www.youtube.com/watch?v=id_u6957Vuk", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Ben moi, en général, je lui réponds « merde ». En principe, ça colle avec tout.", personnage: "Léodagan", gif: "medias/12.gif", mp3: "medias/12.mp3", mp4: "medias/12.mp4" }
+      ] },
     { jour: 13, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 14, episode: "", youtube: "", debut: 0, fin: 0,
