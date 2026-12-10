@@ -1,8 +1,8 @@
 // Les scénettes de la cour (personnages originaux ; c'est l'extrait sonore, fourni par Joel, qui fait le personnage).
 //  - Devant la chapelle, selon le jour : les jours pairs, le jeu du caillou (« Mordu ! ») ; les jours impairs,
-//    l'un des deux gaillards se soulage contre le mur de la chapelle, le moine surgit, ils détalent, il leur court
-//    après en lançant des cailloux et s'arrête devant le visiteur : « On pisse pas contre les murs de la chapelle,
-//    c'est clair ? » (c'est la même paire : on ne voit jamais deux fois les mêmes).
+//    les deux gaillards se soulagent contre le mur de la chapelle, le moine surgit en criant (« Oh nom de Dieu,
+//    nom de… »), ils détalent, il leur court après en lançant des cailloux et s'arrête devant le visiteur, poing
+//    levé (c'est la même paire : on ne voit jamais deux fois les mêmes).
 //  - La baliste de Léodagan (un seigneur original) : il la contemple, son plan à la main, et nous parle quand on
 //    approche ; deux charpentiers y donnent des coups de maillet du 14 au 18.
 //  - Le maître d'armes entraîne un chevalier ; quand on passe, il pointe son épée vers nous et lance une insulte
@@ -117,7 +117,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     // ils lancent à tour de rôle. Quand on regarde : le gros se concentre, lance… le caillou mord la ligne,
     // et l'autre bondit en criant « Mordu ! » en montrant la ligne.
     const LIGNE = { x: -8.4, z: -5.75 };
-    const ligne = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 2.6), new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.75, depthWrite: false }));
+    const ligne = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 2.6), new THREE.MeshBasicMaterial({ color: 0x2a2018, transparent: true, opacity: 0.75, depthWrite: false }));
     ligne.rotation.x = -PI / 2; ligne.position.set(LIGNE.x, 0.025, LIGNE.z); ligne.renderOrder = 2; add(ligne);
     const marque = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 2.0), ligne.material);
     marque.rotation.x = -PI / 2; marque.position.set(-11.7, 0.025, LIGNE.z); marque.renderOrder = 2; add(marque);
@@ -193,7 +193,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     reg.ajouter({
       nom: 'chapelle', x: -7.6, z: C.z1 + 1.6, rayon: 11, cone: 0.65, pause: 45,
       peut: () => !scene,
-      jouer(t) { scene = { t0: t, etape: 'sort', arret: null, tCri: 0, lances: 0 }; return 10; }
+      jouer(t) { scene = { t0: t, etape: 'sort', arret: null, tCri: 0, lances: 0, son: false }; return 10; }
     });
     anim.push((t, dt) => {
       gros.neutre(); maigre.neutre(); moine.neutre();
@@ -212,6 +212,8 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
           moine.groupe.visible = true;
           if (!Mo.chemin && e < 0.3) Mo.suivre([{ x: xPorte, z: zSeuil }], 2.4);
           moine.crier(t, entre(e, 0.3, 0.6));
+          // « Oh nom de Dieu, nom de… » : il les découvre en sortant, et crie en leur courant après (4 s)
+          if (!sc.son && e > 0.3) { sc.son = true; jouer(SONS.chapelle); }
           moine.bras[1].epaule.rotation.x = 2.5 * entre(e, 0.3, 0.7);
           if (e > 0.9) {
             sc.etape = 'chasse';
@@ -224,7 +226,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
             sx = Math.max(P.XF + 1.5, Math.min(P.XE - 3, sx)); sz = Math.max(C.z1 + 1.2, Math.min(P.ZS - 2, sz));
             if (d > 14) { sx = Mo.x + (v.x - Mo.x) * 0.55; sz = Mo.z + (v.z - Mo.z) * 0.55; }
             sc.arret = { x: sx, z: sz };
-            Mo.suivre([{ x: xPorte - 0.8, z: zSeuil + 1.4 }, sc.arret], 3.1, () => { sc.etape = 'lecon'; sc.tCri = t; jouer(SONS.chapelle); });
+            Mo.suivre([{ x: xPorte - 0.8, z: zSeuil + 1.4 }, sc.arret], 3.1, () => { sc.etape = 'lecon'; sc.tCri = t; });
           }
         }
         if (sc.etape === 'chasse') {
@@ -244,9 +246,9 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
           Mo.ry = angleVers(Mo.ry, cap(v.x - Mo.x, v.z - Mo.z), Math.min(1, dt * 6));
           moine.bras[1].epaule.rotation.x = 2.15 + 0.22 * Math.sin(c * 11); moine.bras[1].epaule.rotation.z = 0.3; moine.bras[1].coude.rotation.x = 0.75 + 0.2 * Math.sin(c * 11);
           moine.bras[-1].epaule.rotation.x = 0.5; moine.bras[-1].coude.rotation.x = 1.4;
-          moine.crier(t);
+          if (c < 0.9) moine.crier(t, 1 - entre(c, 0.5, 0.9));     // il finit de crier, puis le regard noir, poing levé
           moine.haut.rotation.x = -0.12;
-          if (c > 3.8) {
+          if (c > 2.6) {
             sc.etape = 'rentre';
             Mo.suivre([{ x: xPorte, z: zSeuil + 0.4 }, { x: xPorte, z: C.z1 - 0.6 }], 1.5, () => { sc.etape = 'attente'; sc.tAtt = t; moine.groupe.visible = false; });
           }
