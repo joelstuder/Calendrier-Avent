@@ -3,8 +3,9 @@
 //    les deux gaillards se soulagent contre le mur de la chapelle, le moine surgit en criant (« Oh nom de Dieu,
 //    nom de… »), ils détalent, il leur court après en lançant des cailloux et s'arrête devant le visiteur, poing
 //    levé (c'est la même paire : on ne voit jamais deux fois les mêmes).
-//  - La baliste de Léodagan (un seigneur original) : il la contemple, son plan à la main, et nous parle quand on
-//    approche ; deux charpentiers y donnent des coups de maillet du 14 au 18.
+//  - La baliste de Léodagan (un seigneur original) : du 14 au 19, il la contemple, son plan à la main, et nous parle
+//    quand on approche ; deux charpentiers y donnent des coups de maillet du 14 au 18. Dès le 20, elle est coincée
+//    devant la Grande Porte, et le roi, à côté de lui, lui répond.
 //  - Le maître d'armes entraîne un chevalier ; quand on passe, il pointe son épée vers nous et lance une insulte
 //    tirée au sort (jamais deux fois la même de suite).
 //  - Des poules qui picorent et s'éparpillent quand on traverse leur groupe ; deux gardes à la Grande Porte.
@@ -276,38 +277,96 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const { posBaliste: pb, finie, coincee } = objets;
     const L = creerFigurant({ vetement: 0x2a3e6e, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x15100c, coiffe: 'boucle', carrure: 1.12, robe: true, col: 0x3a2a1c, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 });
     add(L.groupe);
-    const pos = coincee ? { x: 8.4, z: 1.3 } : { x: 6.4, z: 8.6 };
-    const cible = { x: pb.x, z: pb.z };
+    // du 14 au 19 : Léodagan seul, son plan à la main, à côté du chantier (« J'ai fait venir un micheton… ») ;
+    // dès le 20 : la baliste est coincée devant la Grande Porte, et le roi est venu voir : ils se disputent, côte à côte
+    // (« Votre porte est trop basse, je peux pas sortir la baliste. » — « Mais vous êtes complètement con. »)
+    // dès le 20, ils se tiennent devant la machine, tournés vers le château (d'où l'on arrive), la baliste derrière eux
+    const pos = coincee ? { x: 8.9, z: 1.05 } : { x: 6.4, z: 8.6 };
+    const cible = coincee ? { x: -6, z: 2.4 } : { x: pb.x, z: pb.z };
     const La = acteur(L, pos.x, pos.z, cap(cible.x - pos.x, cible.z - pos.z));
     const plan = parcheminTenu(CT.planBaliste());
     plan.position.set(0, 0.2, -0.34); plan.rotation.set(0.3, 0, 0);
     if (!coincee) L.haut.add(plan);
     obstacles.push({ x: pos.x, z: pos.z, r: 0.6 });
+
+    // le roi (même personnage original que dans les salles du château : tunique bleu nuit, cape pourpre, couronne)
+    let R = null, Ra = null;
+    if (coincee) {
+      R = creerFigurant({ vetement: 0x1c2444, jambe: 0x22202a, chaussure: 0x1a120c, peau: 0xdcac8a, cheveux: 0x4a301c, coiffe: 'court', barbe: 'courte', carrure: 1.08, longueur: 0.6, manteau: 0x5a1e4a, ceinture: 0xb8902f, manche: 1, phase: 1.3 });
+      add(R.groupe);
+      R.groupe.updateMatrixWorld(true);
+      const boite = new THREE.Box3().setFromObject(R.tete);
+      const haut = R.tete.worldToLocal(new THREE.Vector3((boite.min.x + boite.max.x) / 2, boite.max.y - 0.045, (boite.min.z + boite.max.z) / 2));
+      const or = new THREE.MeshStandardMaterial({ color: 0xd4a640, metalness: 0.85, roughness: 0.32 });
+      const couronne = new THREE.Group();
+      const cercle = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.112, 0.05, 20, 1, true), or); cercle.material.side = THREE.DoubleSide; couronne.add(cercle);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * PI * 2, f = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 4), or);
+        f.position.set(Math.sin(a) * 0.115, 0.05, Math.cos(a) * 0.115); couronne.add(f);
+      }
+      couronne.position.copy(haut); couronne.rotation.x = -0.08; R.tete.add(couronne);
+      // côte à côte, à sa gauche
+      const px = pos.x - 0.1, pz = pos.z + 1.15;
+      Ra = acteur(R, px, pz, cap(cible.x - px, cible.z - pz));
+      obstacles.push({ x: px, z: pz, r: 0.6 });
+    }
+
+    // durées des répliques (mesurées sur les fichiers) : Léodagan parle de 0 à 2,6 s, le roi répond de 3,0 à 4,6 s
+    const DUREE = coincee ? 4.8 : 2.7;
     let parle = -99;
     reg.ajouter({
-      nom: 'leodagan', x: pos.x, z: pos.z, rayon: 9, cone: 0.6, pause: 40,
-      jouer(t) { parle = t; jouer(coincee ? SONS.baliste2 : SONS.baliste1); return 5; }
+      nom: 'leodagan', x: coincee ? pos.x - 0.5 : pos.x, z: coincee ? pos.z + 0.3 : pos.z, rayon: 10, cone: 0.6, pause: 40,
+      jouer(t) { parle = t; jouer(coincee ? SONS.baliste2 : SONS.baliste1); return DUREE + 0.6; }
     });
-    const ryBase = La.ry;
+    const ryBase = La.ry, ryRoi = Ra ? Ra.ry : 0;
     anim.push((t, dt) => {
-      L.neutre();
-      const p = t - parle, enParle = p >= 0 && p < 4.6;
+      L.neutre(); R?.neutre();
+      const p = t - parle, enScene = p >= 0 && p < DUREE;
       const v = visiteur();
-      const versV = cap(v.x - La.x, v.z - La.z);
-      La.ry = angleVers(La.ry, enParle ? versV : ryBase, Math.min(1, dt * 3));
       if (!coincee) {
-        // il tient son plan, le consulte, regarde la machine
+        // il tient son plan, le consulte, regarde la machine ; quand on approche, il se tourne vers nous et parle
+        La.ry = angleVers(La.ry, enScene ? cap(v.x - La.x, v.z - La.z) : ryBase, Math.min(1, dt * 3));
         for (const s of [-1, 1]) { L.bras[s].epaule.rotation.x = 0.55; L.bras[s].epaule.rotation.z = s * 0.1; L.bras[s].coude.rotation.x = 1.05; L.bras[s].coude.rotation.y = -s * 0.5; }
         L.tete.rotation.x = (Math.sin(t * 0.35) > 0.3 ? 0.45 : -0.05);
+        if (enScene) {
+          L.parler(t);
+          L.tete.rotation.x = -0.05;
+          // il secoue un peu son plan, tout fier
+          for (const s of [-1, 1]) L.bras[s].epaule.rotation.x = 0.62 + 0.12 * Math.sin(p * 7);
+        }
       } else {
-        // poings sur les hanches devant la machine coincée
-        for (const s of [-1, 1]) { L.bras[s].epaule.rotation.x = -0.25; L.bras[s].epaule.rotation.z = s * 0.75; L.bras[s].coude.rotation.x = 1.6; L.bras[s].coude.rotation.z = 0; }
+        // Léodagan parle de 0 à 2,6 s (tourné vers le roi, il montre la porte) ; le roi répond de 3,0 à 4,6 s
+        const leoParle = p >= 0 && p < 2.6, roiParle = p >= 3.0 && p < DUREE;
+        const versRoi = cap(Ra.x - La.x, Ra.z - La.z), versLeo = cap(La.x - Ra.x, La.z - Ra.z);
+        // ils se tournent à demi l'un vers l'autre (de trois quarts pour le visiteur)
+        La.ry = angleVers(La.ry, enScene ? angleVers(ryBase, versRoi, 0.55) : ryBase, Math.min(1, dt * 4));
+        Ra.ry = angleVers(Ra.ry, p >= 0.8 && p < DUREE + 0.4 ? angleVers(ryRoi, versLeo, 0.55) : ryRoi, Math.min(1, dt * 3.5));
+        // au repos : Léodagan poings sur les hanches ; le roi, une main sur la hanche, l'air las
+        for (const s of [-1, 1]) { L.bras[s].epaule.rotation.x = -0.25; L.bras[s].epaule.rotation.z = s * 0.75; L.bras[s].coude.rotation.x = 1.6; }
         L.tete.rotation.x = -0.15;
-      }
-      if (enParle) {
-        L.parler(t);
-        L.bras[-1].epaule.rotation.x = 1.2 + 0.25 * Math.sin(p * 4); L.bras[-1].epaule.rotation.z = -0.6; L.bras[-1].coude.rotation.x = 0.5;
-        L.tete.rotation.x = -0.05;
+        R.bras[-1].epaule.rotation.x = -0.25; R.bras[-1].epaule.rotation.z = -0.75; R.bras[-1].coude.rotation.x = 1.6;
+        R.bras[1].epaule.rotation.x = 0.25; R.bras[1].coude.rotation.x = 0.5;
+        R.tete.rotation.x = 0.12 + 0.06 * Math.sin(t * 0.3); R.tete.rotation.y = 0.5 * Math.max(0, Math.sin(t * 0.21));
+        if (leoParle) {
+          L.parler(t);
+          // le bras droit tendu en arrière vers la porte et la baliste, l'autre poing sur la hanche
+          L.bras[1].epaule.rotation.x = -0.35 + 0.12 * Math.sin(p * 5); L.bras[1].epaule.rotation.z = 1.25; L.bras[1].coude.rotation.x = 0.2;
+          L.tete.rotation.y = -0.5 * entre(p, 1.2, 1.6);
+        }
+        if (p >= 0.8 && p < DUREE) { R.tete.rotation.x = 0; R.tete.rotation.y = 0; }      // il se tourne vers lui
+        if (roiParle) {
+          const q = p - 3.0;
+          R.parler(t);
+          // les deux bras qui s'ouvrent, excédé
+          for (const s of [-1, 1]) { R.bras[s].epaule.rotation.x = 0.9 + 0.2 * Math.sin(q * 6); R.bras[s].epaule.rotation.z = s * 0.7; R.bras[s].coude.rotation.x = 0.5; }
+          R.haut.rotation.x = -0.08;
+        }
+        if (p >= DUREE && p < DUREE + 1.2) {
+          // après : le roi se prend le front ; Léodagan reprend sa pose, vexé
+          R.bras[1].epaule.rotation.x = 2.0; R.bras[1].epaule.rotation.z = -0.2; R.bras[1].coude.rotation.x = 2.0;
+          R.tete.rotation.x = 0.3;
+        }
+        R.repos(t); Ra.placer();
       }
       L.repos(t); La.placer();
     });
