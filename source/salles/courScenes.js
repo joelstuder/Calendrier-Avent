@@ -24,7 +24,8 @@ export const SONS = {
   chapelle: 'medias/cour-chapelle.mp3',
   baliste1: 'medias/cour-baliste-1.mp3',
   baliste2: 'medias/cour-baliste-2.mp3',
-  maitre: [1, 2, 3, 4, 5].map((k) => `medias/cour-maitre-armes-${k}.mp3`)
+  maitre: [1, 2, 3].map((k) => `medias/cour-maitre-armes-${k}.mp3`),
+  dureesMaitre: [3.4, 5.4, 2.1]          // secondes, pour que le maître garde la pose le temps de la réplique
 };
 
 export const cap = (dx, dz) => Math.atan2(-dx, -dz);                 // orientation d'un personnage qui regarde vers (dx, dz)
@@ -352,19 +353,20 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const Am = acteur(M1, pM.x, pM.z, cap(pE.x - pM.x, pE.z - pM.z)), Ae = acteur(E, pE.x, pE.z, cap(pM.x - pE.x, pM.z - pE.z));
     obstacles.push({ x: pM.x, z: pM.z, r: 0.7 }, { x: pE.x, z: pE.z, r: 0.7 });
     const ryM = Am.ry;
-    let insulte = -99, derniere = -1;
+    let insulte = -99, derniere = -1, duree = 3.6;
     reg.ajouter({
       nom: 'maitre', x: -4.5, z: 11.2, rayon: 14, cone: 0.6, pause: 25,
       jouer(t) {
         insulte = t;
         let k; do { k = Math.floor(Math.random() * SONS.maitre.length); } while (k === derniere && SONS.maitre.length > 1);
         derniere = k; jouer(SONS.maitre[k]);
-        return 4;
+        duree = Math.max(3.0, (SONS.dureesMaitre[k] || 3) + 0.4);
+        return duree + 0.4;
       }
     });
     anim.push((t, dt) => {
       M1.neutre(); E.neutre();
-      const i = t - insulte, enInsulte = i >= 0 && i < 3.6;
+      const i = t - insulte, enInsulte = i >= 0 && i < duree;
       const v = visiteur();
       Am.ry = angleVers(Am.ry, enInsulte ? cap(v.x - Am.x, v.z - Am.z) : ryM, Math.min(1, dt * 4));
       // garde de base : épée tenue devant, pointe en l'air
