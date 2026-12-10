@@ -18,6 +18,7 @@ import { construireObjets } from './courObjets.js';
 import { construireScenes } from './courScenes.js';
 import { creerCase, MATERIAUX } from '../elements.js';
 import { rng, POLICE_TITRE } from '../textures.js';
+import { creerSceneMerlin } from './courMerlin.js';
 
 export const ressources = { textures: ['cour-mur', 'cour-pierre', 'cour-bloc', 'cour-sol', 'cour-herbe', 'bois', 'bois-sombre'] };
 
@@ -212,6 +213,9 @@ export function construireCour({ res, moteur }) {
   labo.suie.visible = jour >= 17;
   const lueurLabo = add(new THREE.PointLight(0x7aff9a, 0, 6, 1.6));
   lueurLabo.position.set(P.LABO.x1 + 0.6, 0.6, labo.zP);
+  // le 17, au premier toucher : Merlin sort de son labo après une explosion (il faut ensuite retoucher la porte)
+  const merlin = creerSceneMerlin({ add, moteur, labo, porte: porteLabo });
+  porteLabo.avantPassage = () => merlin.declencher();
   // la Grande Porte (vers la taverne, fermée jusqu'au 20)
   const porteG = grandePorte.porte;
 
@@ -266,6 +270,7 @@ export function construireCour({ res, moteur }) {
       }
       objets.animer(t, dt);
       scenes.animer(t, dt);
+      merlin.animer(t, dt);
     }
   };
 }

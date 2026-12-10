@@ -37,6 +37,21 @@ const COIFFES_PLUS = {
       T.ajouter('tissu', place(new THREE.SphereGeometry(0.02 + hasard() * 0.012, 7, 5), x * 0.104, o + 0.012 + y * 0.118, 0.012 + z * 0.106), cheveux);
     }
   },
+  petard(T, o, cheveux) {            // cheveux dressés en tous sens (après une explosion)
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.112, 16, 10, 0, PI * 2, 0, PI * 0.6), 0, o + 0.012, 0.012, 0.3, 0, 0, 1, 1.05, 1.06), cheveux);
+    let graine = 11;
+    const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+    const haut = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let k = 0; k < 46; k++) {
+      const theta = Math.acos(1 - hasard() * 1.35), phi = hasard() * PI * 2;
+      const d = new THREE.Vector3(Math.sin(theta) * Math.sin(phi), Math.cos(theta), Math.cos(phi) * Math.sin(theta));
+      if (d.z < -0.55 && d.y < 0.5) continue;                       // pas sur le visage
+      const L = 0.07 + hasard() * 0.09;
+      q.setFromUnitVectors(haut, d); e.setFromQuaternion(q);
+      const c = new THREE.Vector3(0, o + 0.015, 0.012).addScaledVector(d, 0.1 + L / 2);
+      T.ajouter('tissu', place(new THREE.ConeGeometry(0.016 + hasard() * 0.01, L, 5), c.x, c.y, c.z, e.x, e.y, e.z), cheveux);
+    }
+  },
   raide(T, o, cheveux) {             // cheveux mi-longs, raides
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.55), 0, o + 0.014, 0.012, 0.62, 0, 0, 0.98, 1.05, 1.05), cheveux);
     T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.118, 0.2, 18, 1, false, -PI * 0.68, PI * 1.36), 0, o - 0.06, 0.014, 0, 0, 0, 1, 1, 1), cheveux);
