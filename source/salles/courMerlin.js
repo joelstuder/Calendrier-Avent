@@ -61,6 +61,7 @@ export function creerSceneMerlin({ add, moteur, labo, porte }) {
     // appelé par porte.avantPassage : vrai si la scène se joue (il faudra retoucher la porte)
     declencher() {
       if (fait || t0 >= 0 || moteur.jour !== 17) return false;
+      moteur.precharger?.(SON_MERLIN);   // la réplique doit partir dès qu'il apparaît
       demande = true; return true;
     },
     get enCours() { return t0 >= 0 && !parti; },
@@ -94,32 +95,34 @@ export function creerSceneMerlin({ add, moteur, labo, porte }) {
       }
       // Merlin
       M.neutre();
-      if (e > 1.0 && !M.groupe.visible && !parti) { M.groupe.visible = true; A.x = xSeuil - 0.5; A.z = zP; A.ry = -PI / 2; A.suivre([DEPART], 1.0); }
-      if (e > 1.0 && e < 2.8) {
-        // il titube
+      if (e > 1.0 && !M.groupe.visible && !parti) { M.groupe.visible = true; A.x = xSeuil - 0.5; A.z = zP; A.ry = -PI / 2; A.suivre([DEPART], 1.4); }
+      // sa réplique part dès qu'il sort de la fumée (Joel, 13 déc. : pas de temps mort avant)
+      const T_SON = 0.9, FIN_SON = T_SON + DUREE_REPLIQUE;
+      if (e >= T_SON && !this._son) { this._son = true; moteur.jouer(SON_MERLIN); }
+      if (e >= T_SON && e < FIN_SON) M.parler(t);
+      if (e > 1.0 && e < 2.6) {
+        // il titube en sortant
         M.haut.rotation.z = 0.18 * Math.sin(e * 7); M.haut.rotation.x = 0.15;
         for (const s of [-1, 1]) { M.bras[s].epaule.rotation.x = 0.5 + 0.3 * Math.sin(e * 6 + s); M.bras[s].epaule.rotation.z = s * 0.45; }
       }
-      if (e >= 2.8 && e < 3.8) {
-        // il tousse, plié en deux, une main devant la bouche
-        const c = Math.abs(Math.sin((e - 2.8) * 9));
-        M.haut.rotation.x = 0.35 + 0.15 * c;
-        M.bras[1].epaule.rotation.x = 1.9; M.bras[1].coude.rotation.x = 2.1;
-        M.bras[-1].epaule.rotation.x = 0.4; M.bras[-1].coude.rotation.x = 0.6;
-        M.parler(t, c);
-      }
-      if (e >= 2.8) A.ry = angleVers(A.ry, cap(moteur.visiteur().x - A.x, moteur.visiteur().z - A.z), Math.min(1, dt * 3));
-      if (e >= 3.8 && e < 3.8 + DUREE_REPLIQUE + 0.3) {
-        if (!this._son) { this._son = true; moteur.jouer(SON_MERLIN); }
-        const q = e - 3.8;
-        M.parler(t);
+      if (e >= 2.0) A.ry = angleVers(A.ry, cap(moteur.visiteur().x - A.x, moteur.visiteur().z - A.z), Math.min(1, dt * 3));
+      if (e >= 2.6 && e < FIN_SON + 0.3) {
+        const q = e - 2.6;
         M.haut.rotation.x = 0.05;
         // il se gratte l'arrière du crâne, perplexe, et lève l'autre main, paume ouverte
         M.bras[1].epaule.rotation.x = 1.6; M.bras[1].epaule.rotation.z = 1.25; M.bras[1].coude.rotation.x = 1.9 + 0.2 * Math.sin(q * 12);
         M.bras[-1].epaule.rotation.x = 0.9 + 0.25 * Math.sin(q * 3); M.bras[-1].coude.rotation.x = 0.8; M.bras[-1].epaule.rotation.z = -0.35;
         M.tete.rotation.z = 0.12;
       }
-      const tPart = 3.8 + DUREE_REPLIQUE + 0.4;
+      if (e >= FIN_SON + 0.3 && e < FIN_SON + 1.1) {
+        // puis il tousse, plié en deux, une main devant la bouche
+        const c = Math.abs(Math.sin((e - FIN_SON) * 9));
+        M.haut.rotation.x = 0.35 + 0.15 * c;
+        M.bras[1].epaule.rotation.x = 1.9; M.bras[1].coude.rotation.x = 2.1;
+        M.bras[-1].epaule.rotation.x = 0.4; M.bras[-1].coude.rotation.x = 0.6;
+        M.parler(t, c);
+      }
+      const tPart = FIN_SON + 1.2;
       if (e >= tPart && !A.chemin && !parti && !this._enRoute) {
         this._enRoute = true;
         moteur.bloquer(false);

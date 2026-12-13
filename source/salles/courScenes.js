@@ -416,7 +416,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const ryM = Am.ry;
     let insulte = -99, derniere = -1, duree = 3.6;
     reg.ajouter({
-      nom: 'maitre', x: -4.5, z: 11.2, rayon: 14, cone: 0.6, pause: 25,
+      nom: 'maitre', x: -4.5, z: 11.2, rayon: 8.5, cone: 0.6, pause: 25,   // rayon : il faut s'approcher de la lice (Joel, 13 déc. ; avant 14 m, ça partait dès la sortie du château)
       jouer(t) {
         insulte = t;
         let k; do { k = Math.floor(Math.random() * SONS.maitre.length); } while (k === derniere && SONS.maitre.length > 1);

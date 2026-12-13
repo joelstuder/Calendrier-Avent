@@ -1078,6 +1078,7 @@ const moteur = {
   // jouer un son (respecte « Son activé » ; ne joue rien tant que le son n'est pas débloqué par un toucher)
   // renvoie (promesse) la durée du son en secondes, 0 s'il n'y en a pas
   jouer: (url) => jouer(url),
+  precharger: (url) => { if (audioCtx) tampon(url).catch(() => {}); },   // charge un son à l'avance (pour qu'il parte à l'heure)
   // passer une porte donnée de la salle (avec sa cinématique)
   passerPorte: (p) => passerLaPorte(p),
   // ouvrir une case comme si on l'avait touchée
