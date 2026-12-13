@@ -103,8 +103,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Je voulais savoir si vous comptiez vous payer ma fiole encore pendant longtemps.", personnage: "Guenièvre", gif: "medias/13.gif", mp3: "medias/13.mp3", mp4: "medias/13.mp4" }
       ] },
-    { jour: 14, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 14, episode: "Livre II — La Révolte", youtube: "https://www.youtube.com/watch?v=OPWhCnP45wI", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Je gueule, je gueule, je pourrais gueuler dans le cul d'un poney, ça serait pareil !", personnage: "Guethenoc", gif: "medias/14.gif", mp3: "medias/14.mp3", mp4: "medias/14.mp4" }
+      ] },
     { jour: 15, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 16, episode: "", youtube: "", debut: 0, fin: 0,
