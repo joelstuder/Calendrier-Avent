@@ -1,6 +1,6 @@
 // La scène de Merlin devant son labo, le 17 (au premier toucher de la porte, à chaque connexion du jour) :
 // la porte s'ouvre d'un coup, un nuage de fumée noire et des braises en sortent, Merlin (personnage original)
-// sort en titubant, couvert de suie, les cheveux dressés, tousse, dit sa réplique, puis s'en va vers le château.
+// sort en titubant, couvert de suie, les cheveux dressés, dit sa réplique, puis tousse.
 // La porte reste ouverte : on la retouche pour entrer dans le labo. Merlin reste ensuite devant son labo toute la
 // journée (Joel, 13 déc.) : il fait un pas de côté et regarde le visiteur ; si l'on revient dans la cour sans recharger
 // la page, il est toujours là (pas de nouvelle explosion).
@@ -55,7 +55,7 @@ export function creerSceneMerlin({ add, moteur, labo, porte }) {
   }
   const flash = new THREE.PointLight(0xff9a40, 0, 9, 1.6); flash.position.set(xSeuil + 0.6, 1.2, zP); add(flash);
 
-  // il s'en va vers le château : sort de la basse-cour, contourne la tour, entre par la grande porte
+  // il sort de la fumée jusque-là, en titubant
   const DEPART = { x: xSeuil + 1.6, z: zP };
   // après sa réplique, il fait un pas de côté (pour laisser la porte libre) et reste là toute la journée
   const PLACE = { x: xSeuil + 1.5, z: zP + 1.7 };
