@@ -1,7 +1,9 @@
 // La scène de Merlin devant son labo, le 17 (au premier toucher de la porte, à chaque connexion du jour) :
 // la porte s'ouvre d'un coup, un nuage de fumée noire et des braises en sortent, Merlin (personnage original)
 // sort en titubant, couvert de suie, les cheveux dressés, tousse, dit sa réplique, puis s'en va vers le château.
-// La porte reste ouverte : on la retouche pour entrer dans le labo.
+// La porte reste ouverte : on la retouche pour entrer dans le labo. Merlin reste ensuite devant son labo toute la
+// journée (Joel, 13 déc.) : il fait un pas de côté et regarde le visiteur ; si l'on revient dans la cour sans recharger
+// la page, il est toujours là (pas de nouvelle explosion).
 import * as THREE from 'three';
 import { creerFigurant } from './figurants.js';
 import { acteur, cap, angleVers, lisse, entre } from './courScenes.js';
@@ -11,6 +13,7 @@ import * as P from './courPlan.js';
 const PI = Math.PI;
 export const SON_MERLIN = 'medias/cour-merlin.mp3';
 const DUREE_REPLIQUE = 3.3;
+let dejaSorti = false;   // pour ce chargement de la page : l'explosion a eu lieu
 
 // Merlin (original : vieil homme à longue barbe, robe de laine sombre ; ni tunique matelassée blanche ni diadème).
 // suie : visage, cheveux et robe noircis.
@@ -54,18 +57,26 @@ export function creerSceneMerlin({ add, moteur, labo, porte }) {
 
   // il s'en va vers le château : sort de la basse-cour, contourne la tour, entre par la grande porte
   const DEPART = { x: xSeuil + 1.6, z: zP };
-  const FUITE = [{ x: xSeuil + 2.2, z: zP + 1.4 }, { x: -16.4, z: -12.1 }, { x: -13.6, z: -11.4 }, { x: -11.6, z: -8.0 }, { x: -12.6, z: -3.6 }, { x: P.XF + 1.2, z: P.ZD }];
+  // après sa réplique, il fait un pas de côté (pour laisser la porte libre) et reste là toute la journée
+  const PLACE = { x: xSeuil + 1.5, z: zP + 1.7 };
 
-  let demande = false, t0 = -1, fait = false, parti = false;
+  let demande = false, t0 = -1, fait = false, parti = false, plante = false;
+  if (dejaSorti && moteur.jour === 17) {
+    // on revient dans la cour : Merlin est déjà dehors, devant son labo
+    fait = true; plante = true;
+    M.groupe.visible = true; A.x = PLACE.x; A.z = PLACE.z; A.ry = PI / 2; A.placer();
+  }
   return {
     // appelé par porte.avantPassage : vrai si la scène se joue (il faudra retoucher la porte)
     declencher() {
       if (fait || t0 >= 0 || moteur.jour !== 17) return false;
+      dejaSorti = true;
       moteur.precharger?.(SON_MERLIN);   // la réplique doit partir dès qu'il apparaît
       demande = true; return true;
     },
-    get enCours() { return t0 >= 0 && !parti; },
+    get enCours() { return t0 >= 0 && !fait; },
     animer(t, dt) {
+      if (plante) { this.attendre(t, dt); return; }
       if (demande) {
         demande = false; t0 = t;
         moteur.bloquer(true);
@@ -97,7 +108,7 @@ export function creerSceneMerlin({ add, moteur, labo, porte }) {
       M.neutre();
       if (e > 1.0 && !M.groupe.visible && !parti) { M.groupe.visible = true; A.x = xSeuil - 0.5; A.z = zP; A.ry = -PI / 2; A.suivre([DEPART], 1.4); }
       // sa réplique part dès qu'il sort de la fumée (Joel, 13 déc. : pas de temps mort avant)
-      const T_SON = 0.9, FIN_SON = T_SON + DUREE_REPLIQUE;
+      const T_SON = 1.9, FIN_SON = T_SON + DUREE_REPLIQUE;
       if (e >= T_SON && !this._son) { this._son = true; moteur.jouer(SON_MERLIN); }
       if (e >= T_SON && e < FIN_SON) M.parler(t);
       if (e > 1.0 && e < 2.6) {
@@ -123,19 +134,36 @@ export function creerSceneMerlin({ add, moteur, labo, porte }) {
         M.parler(t, c);
       }
       const tPart = FIN_SON + 1.2;
-      if (e >= tPart && !A.chemin && !parti && !this._enRoute) {
+      if (e >= tPart && !this._enRoute) {
         this._enRoute = true;
         moteur.bloquer(false);
         fait = true;
         moteur.toast('Touchez la porte pour entrer dans le laboratoire.', { bas: true });
-        A.suivre(FUITE, 1.3, () => { parti = true; M.groupe.visible = false; });
+        A.suivre([PLACE], 0.9, () => { plante = true; });
       }
-      if (this._enRoute && !parti) { M.haut.rotation.x = 0.1; M.tete.rotation.y = 0.15 * Math.sin(t * 2); }
       if (M.groupe.visible) {
         if (A.avancer(dt)) M.pas(A.ph, 1); else M.repos(t, 0.5);
         A.placer();
       }
-      if (parti) { for (const n of nuage) n.s.visible = n.s.visible && e < 7; }
+    },
+    // planté devant son labo : il regarde le visiteur, se gratte la tête et tousse de temps en temps
+    attendre(t, dt) {
+      for (const n of nuage) if (n.s.visible) { n.m.opacity *= Math.max(0, 1 - dt * 0.8); if (n.m.opacity < 0.02) n.s.visible = false; }
+      M.neutre();
+      const v = moteur.visiteur();
+      A.ry = angleVers(A.ry, cap(v.x - A.x, v.z - A.z), Math.min(1, dt * 2));
+      M.repos(t, 0.5);
+      const c = t % 11;
+      if (c > 6 && c < 6.8) {
+        const k = Math.abs(Math.sin((c - 6) * 9));
+        M.haut.rotation.x = 0.3 + 0.12 * k;
+        M.bras[1].epaule.rotation.x = 1.9; M.bras[1].coude.rotation.x = 2.1;
+        M.parler(t, k);
+      } else if (c > 8.5 && c < 10.2) {
+        M.bras[1].epaule.rotation.x = 1.6; M.bras[1].epaule.rotation.z = 1.25; M.bras[1].coude.rotation.x = 1.9 + 0.2 * Math.sin(c * 12);
+        M.tete.rotation.z = 0.12;
+      }
+      A.placer();
     }
   };
 }
