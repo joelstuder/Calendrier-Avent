@@ -107,8 +107,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Je gueule, je gueule, je pourrais gueuler dans le cul d'un poney, ça serait pareil !", personnage: "Guethenoc", gif: "medias/14.gif", mp3: "medias/14.mp3", mp4: "medias/14.mp4" }
       ] },
-    { jour: 15, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 15, episode: "Livre I — En forme de Graal", youtube: "https://www.youtube.com/watch?v=B9wdMnOzy24", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Non, moi je m'occupe de mon cas, c'est déjà pas mal.", personnage: "Perceval", gif: "", mp3: "", mp4: "" }
+      ] },
     { jour: 16, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 17, episode: "", youtube: "", debut: 0, fin: 0,
