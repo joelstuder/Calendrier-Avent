@@ -109,7 +109,7 @@ window.CALENDRIER = {
       ] },
     { jour: 15, episode: "Livre I — En forme de Graal", youtube: "https://www.youtube.com/watch?v=B9wdMnOzy24", debut: 0, fin: 0,
       repliques: [
-        { texte: "Non, moi je m'occupe de mon cas, c'est déjà pas mal.", personnage: "Perceval", gif: "", mp3: "", mp4: "" }
+        { texte: "Non, moi je m'occupe de mon cas, c'est déjà pas mal.", personnage: "Perceval", gif: "medias/15.gif", mp3: "medias/15.mp3", mp4: "medias/15.mp4" }
       ] },
     { jour: 16, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
