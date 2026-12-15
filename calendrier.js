@@ -115,8 +115,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Je ne mange pas de graines !", personnage: "Le Maître d'armes", gif: "medias/16.gif", mp3: "medias/16.mp3", mp4: "medias/16.mp4" }
       ] },
-    { jour: 17, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 17, episode: "Livre II — Le Rassemblement du Corbeau", youtube: "https://www.youtube.com/watch?v=OBVytWBXUSk", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Mais évidemment, c'est sans alcool !", personnage: "Merlin", gif: "medias/17.gif", mp3: "medias/17.mp3", mp4: "medias/17.mp4" }
+      ] },
     { jour: 18, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 19, episode: "", youtube: "", debut: 0, fin: 0,
