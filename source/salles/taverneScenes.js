@@ -35,7 +35,7 @@ const dites = new Set();               // répliques de la table des chevaliers 
 // ── Gestes : (f, t, k, p) mêle une pose aux bras et au buste, avec la force k ──
 const mele = (o, axe, v, k) => { o.rotation[axe] += (v - o.rotation[axe]) * k; };
 const bras = (f, s, ex, cx, k, ez = null) => { const b = f.bras[s]; mele(b.epaule, 'x', ex, k); mele(b.coude, 'x', cx, k); if (ez !== null) mele(b.epaule, 'z', ez, k); };
-const GESTES = {
+export const GESTES = {
   table(f, t, k) { for (const s of [-1, 1]) bras(f, s, 0.55, 1.0, k, s * 0.02); mele(f.haut, 'x', -0.1, k); },
   boire(f, t, k, p) { const c = (t + p.f.phase * 3) % 9, q = c < 2.6 ? Math.sin((c / 2.6) * PI) : 0; bras(f, 1, 0.5 + q * 0.6, 1.05 + q * 1.15, k); mele(f.tete, 'x', 0.22 * q, k); },
   essuyer(f, t, k) { bras(f, 1, 0.5, 1.55 + 0.12 * Math.sin(t * 6), k, -0.32 + 0.1 * Math.cos(t * 6)); bras(f, -1, 0.45, 1.5, k, 0.3); mele(f.tete, 'x', -0.12, k * 0.6); },
@@ -55,8 +55,8 @@ const GESTES = {
   non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; }
 };
 
-function creerPerso(add, { humeur = -0.45, ...options }, { x, z, ry, assis = 0, gestes = [] }) {
-  const f = creerFigurant({ humeur, ...options }), a = acteur(f, x, z, ry);
+export function creerPerso(add, { humeur = -0.45, figurant = null, ...options }, { x, z, ry, assis = 0, gestes = [] }) {
+  const f = figurant || creerFigurant({ humeur, ...options }), a = acteur(f, x, z, ry);
   add(f.groupe);
   const p = {
     f, a, ry, assis, assisCible: assis, g: {}, gk: {}, regard: null, parleFin: -1, crie: false, maison: { x, z, ry, assis },

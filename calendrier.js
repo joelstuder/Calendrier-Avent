@@ -20,6 +20,8 @@
 //                       s'il est avant sa première case (la chambre : le 8, la cour : le 14).
 //           departPremierJour : (facultatif) salle où l'on démarre le premier
 //                       jour de cette salle, si ce n'est pas la précédente.
+//           departJours : (facultatif) salle où l'on démarre certains autres jours,
+//                       ex. { 19: "cour" } : le 19, on part de la cour et on revient au labo.
 //
 //  decor : répliques affichées sur les parchemins aux murs.
 //          Choisir des répliques qui ne sont PAS dans le calendrier
@@ -42,7 +44,8 @@ window.CALENDRIER = {
     // la cour : un carrefour (château, labo de Merlin, Grande Porte vers la taverne), ouverte dès le 14 ;
     // sa case (la 24) se voit dès le 14 ; le 24, on y revient depuis la taverne, sous la neige
     { id: "cour",           nom: "La cour du château",         jours: [24], ouverture: 14, departPremierJour: "taverne" },
-    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19], departPremierJour: "salle-du-trone" },
+    // le 17 on part de la salle du trône ; le 19 de la cour (la case 19 est cachée au labo, sous une plaque de dissimulation)
+    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19], departPremierJour: "salle-du-trone", departJours: { 19: "cour" } },
     // le chemin de la forêt, entre la Grande Porte de la cour et la taverne (pas de case)
     { id: "chemin",         nom: "Le chemin de la taverne",    jours: [], ouverture: 20 },
     // le 20, on part du labo de Merlin (ou de la cour, si le labo n'est pas construit)

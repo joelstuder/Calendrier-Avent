@@ -13,6 +13,7 @@ import * as salleAManger from './salles/salleAManger.js';
 import * as chambreDuRoi from './salles/chambreDuRoi.js';
 import * as salleDuTrone from './salles/salleDuTrone.js';
 import * as cour from './salles/cour.js';
+import * as labo from './salles/labo.js';
 import * as chemin from './salles/chemin.js';
 import * as taverne from './salles/taverne.js';
 
@@ -24,6 +25,7 @@ const CONSTRUCTEURS = {
   'chambre-du-roi': { construire: chambreDuRoi.construireChambreDuRoi, ressources: chambreDuRoi.ressources },
   'salle-du-trone': { construire: salleDuTrone.construireSalleDuTrone, ressources: salleDuTrone.ressources },
   'cour': { construire: cour.construireCour, ressources: cour.ressources },
+  'labo-merlin': { construire: labo.construireLabo, ressources: labo.ressources },
   'chemin': { construire: chemin.construireChemin, ressources: chemin.ressources },
   'taverne': { construire: taverne.construireTaverne, ressources: taverne.ressources }
 };
@@ -1272,6 +1274,10 @@ async function demarrer() {
     if (veille) { cinematiquePorte = true; depart = veille; }
     else if (!veilles.length && i > 0) { cinematiquePorte = true; depart = ordre[i - 1]; }
   }
+  // - une salle peut aussi faire démarrer ailleurs un autre de ses jours (departJours, ex. le 19 : dans la cour,
+  //   il faut revenir au labo de Merlin pour trouver la case cachée)
+  const ailleurs = sDepart?.departJours?.[jourDuCalendrier()];
+  if (ailleurs && CONSTRUCTEURS[ailleurs]) depart = ailleurs;
   const avecLivre = !renderer || depart === ordre[0];
   if (!avecLivre) {
     $('#livre').hidden = true;
