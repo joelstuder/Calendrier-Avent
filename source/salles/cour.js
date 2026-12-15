@@ -210,6 +210,12 @@ export function construireCour({ res, moteur }) {
   const actionLabo = { type: 'porte', porte: porteLabo };
   labo.mb.userData.action = actionLabo;
   labo.battant.traverse((o) => { if (o.isMesh) o.userData.action = actionLabo; });
+  // l'embrasure elle-même : quand la porte est grande ouverte (le 17, après l'explosion), le battant est rabattu
+  // contre le mur et le doigt tombe sur le noir de l'embrasure ; ce panneau invisible fait office de porte
+  const embrasure = new THREE.Mesh(new THREE.PlaneGeometry(2 * labo.dw, labo.dh), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+  embrasure.position.set(P.LABO.x1 + 0.012, labo.dh / 2, labo.zP); embrasure.rotation.y = PI / 2;
+  embrasure.userData.action = actionLabo; embrasure.userData.ignorerOmbre = true; embrasure.castShadow = false;
+  add(embrasure);
   labo.suie.visible = jour >= 17;
   const lueurLabo = add(new THREE.PointLight(0x7aff9a, 0, 6, 1.6));
   lueurLabo.position.set(P.LABO.x1 + 0.6, 0.6, labo.zP);
