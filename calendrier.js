@@ -111,7 +111,7 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Non, moi je m'occupe de mon cas, c'est déjà pas mal.", personnage: "Perceval", gif: "medias/15.gif", mp3: "medias/15.mp3", mp4: "medias/15.mp4" }
       ] },
-    { jour: 16, episode: "Livre II — Corpore sano", youtube: "", debut: 0, fin: 0,
+    { jour: 16, episode: "Livre II — Corpore sano", youtube: "https://www.youtube.com/watch?v=a_omWkXY01g", debut: 0, fin: 0,
       repliques: [
         { texte: "Je ne mange pas de graines !", personnage: "Le Maître d'armes", gif: "medias/16.gif", mp3: "medias/16.mp3", mp4: "medias/16.mp4" }
       ] },
