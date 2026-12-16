@@ -97,8 +97,8 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   // ── Les deux gaillards (personnages originaux) et le moine ──
   const gros = creerFigurant(GROS);
   const maigre = creerFigurant(MAIGRE);
-  const aLaTaverne = jour >= 21 && jour < 24;      // du 21 au 23, personne devant la chapelle ; le 20, ils jouent au caillou
-  if (!aLaTaverne) { add(gros.groupe); add(maigre.groupe); }
+  // tous les jours devant la chapelle (Perceval et Karadoc, à la taverne, sont d'autres personnages)
+  add(gros.groupe); add(maigre.groupe);
 
   const C = P.CHAPELLE;
   const xPorte = C.xPorte, zSeuil = C.z1 + 0.9;
@@ -110,9 +110,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     chapelle?.ouvrir?.(porteK);
   };
 
-  if (aLaTaverne) {
-    // personne devant la chapelle
-  } else if (jour % 2 === 0 || jour >= 24) {
+  if (jour % 2 === 0 || jour >= 24) {
     // ════ Jeu du caillou ════
     // les deux côte à côte derrière leur marque, la ligne tracée dans la terre devant eux (à l'est) ;
     // ils lancent à tour de rôle. Quand on regarde : le gros se concentre, lance… le caillou mord la ligne,
