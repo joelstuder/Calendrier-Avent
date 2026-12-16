@@ -133,9 +133,9 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   const touchable = (g, toucher) => g.traverse((o) => { if (o.isMesh && !o.userData.sansContour) o.userData.action = { type: 'objet', toucher }; });
   const enMain = (f, s, faire) => { const F = new Fusion(), g = new THREE.Group(); faire(F); F.vers(g); g.rotation.x = -PI / 2; g.position.set(0, -0.02, -0.02); f.bras[s].main.add(g); return g; };
 
-  // ── Le tavernier (original) : crâne dégarni, barbe rousse, tablier de cuir ──
+  // ── Le tavernier (original) : tignasse et barbe châtain roux, tablier de cuir ──
   const C = P.COMPTOIR, DERRIERE = { x: -4.72, z: 0.35 };
-  const tavernier = perso({ vetement: 0x7c4a30, jambe: 0x3c3026, peau: 0xdba888, cheveux: 0x5e2e16, coiffe: 'chauve', barbe: 'courte', carrure: 1.16, ventre: 0.26, taille: 1.03, tablier: true, manche: 0.25, longueur: 0.6, phase: 1.1 },
+  const tavernier = perso({ vetement: 0x7c4a30, jambe: 0x3c3026, peau: 0xdba888, cheveux: 0x4a2210, coiffe: 'hirsute', barbe: 'courte', carrure: 1.16, ventre: 0.26, taille: 1.03, tablier: true, manche: 0.25, longueur: 0.6, phase: 1.1 },
     { x: DERRIERE.x, z: DERRIERE.z, ry: cap(1, 0), gestes: ['essuyer'] });
   const gobeletEssuye = enMain(tavernier.f, -1, (F) => O.gobelet(F, M, 0, -0.05, 0, 1.15));
   const torchon = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M.linge); torchon.scale.set(1.1, 1.3, 0.7); tavernier.f.bras[1].main.add(torchon);
@@ -445,7 +445,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
       tavernier.a.x = P.PORTE.x; tavernier.a.z = 6.4; tavernier.a.ry = tavernier.ry = 0; tavernier.f.groupe.visible = false; tavernier.seuls(); tavernier.gk = {};
       const blanc = new THREE.MeshStandardMaterial({ color: 0xf2f6fc, roughness: 0.95 });
       neigeSur = []; const tas = (parent, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, PI * 2, 0, PI / 2), blanc); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); neigeSur.push({ m, s: m.scale.clone() }); };
-      const f = tavernier.f; tas(f.tete, 0, 0.19, 0.01, 0.092, 0.06, 0.1); for (const s of [-1, 1]) { tas(f.haut, s * 0.17, 0.5, 0.01, 0.1, 0.065, 0.1); tas(f.bras[s].epaule, 0, 0.0, 0, 0.075, 0.08, 0.075); tas(f.bras[s].coude, 0, -0.1, -0.03, 0.05, 0.035, 0.07); } tas(f.haut, 0, 0.16, -0.2, 0.12, 0.06, 0.09); tas(f.tete, 0, 0.045, -0.085, 0.05, 0.03, 0.03);
+      const f = tavernier.f; tas(f.tete, 0, 0.235, 0.01, 0.1, 0.06, 0.11); for (const s of [-1, 1]) { tas(f.haut, s * 0.17, 0.5, 0.01, 0.1, 0.065, 0.1); tas(f.bras[s].epaule, 0, 0.0, 0, 0.075, 0.08, 0.075); tas(f.bras[s].coude, 0, -0.1, -0.03, 0.05, 0.035, 0.07); } tas(f.haut, 0, 0.16, -0.2, 0.12, 0.06, 0.09); tas(f.tete, 0, 0.045, -0.085, 0.05, 0.03, 0.03);
       // sa lanterne éclaire la salle endormie
       const lg = enMain(f, -1, (F) => O.lanterne(F, M, 0, -0.42, 0)); lg.rotation.set(-2.1, 0, 0);
       const fl = creerFlamme(0.34); fl.position.y = -0.28; lg.add(fl); flammes.push(fl);
