@@ -52,6 +52,15 @@ const COIFFES_PLUS = {
       T.ajouter('tissu', place(new THREE.ConeGeometry(0.016 + hasard() * 0.01, L, 5), c.x, c.y, c.z, e.x, e.y, e.z), cheveux);
     }
   },
+  bol(T, o, cheveux) {               // coupe au bol, courte : calotte ronde, frange droite au-dessus des sourcils
+    const r = 0.104, th = 0.2, c = [0, o + 0.036, 0.006], e = [0.94, 1.1, 1.04];
+    T.ajouter('tissu', place(new THREE.SphereGeometry(r, 22, 12, 0, PI * 2, 0, PI * 0.5), c[0], c[1], c[2], th, 0, 0, ...e), cheveux);
+    // le bord épais du bol (la frange et le tour, coupés net)
+    const h = 0.026;
+    T.ajouter('tissu', place(new THREE.CylinderGeometry(r, r * 1.015, h, 22, 1, true), c[0], c[1] - (h / 2) * Math.cos(th), c[2] - (h / 2) * Math.sin(th), th, 0, 0, ...e), cheveux);
+    // nuque courte
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 14, 10), 0, o - 0.012, 0.036, 0, 0, 0, 0.95, 0.92, 0.85), cheveux);
+  },
   raide(T, o, cheveux) {             // cheveux mi-longs, raides
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.55), 0, o + 0.014, 0.012, 0.62, 0, 0, 0.98, 1.05, 1.05), cheveux);
     T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.118, 0.2, 18, 1, false, -PI * 0.68, PI * 1.36), 0, o - 0.06, 0.014, 0, 0, 0, 1, 1, 1), cheveux);
@@ -61,7 +70,7 @@ const COIFFES_PLUS = {
 // ─────────────────────────────────────────────────────────────
 //  Personnage articulé
 //  options : vetement, mat ('tissu' | 'haillon' | 'matelasse'), jambe, chaussure, peau, cheveux,
-//            coiffe (court, tonsure, raide, hirsute, chauve, paille, coif), barbe (courte, chaume),
+//            coiffe (court, tonsure, raide, bol, hirsute, chauve, paille, coif), barbe (courte, chaume),
 //            carrure, ventre, taille, robe (habit long jusqu'aux chevilles), longueur (bas de la tunique),
 //            col (couleur d'un col de fourrure), manteau (couleur d'une cape), ceinture, tablier (cuir), manche, phase
 // ─────────────────────────────────────────────────────────────

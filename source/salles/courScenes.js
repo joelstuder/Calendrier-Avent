@@ -79,7 +79,7 @@ function reserveCailloux(add, n = 6) {
   };
 }
 
-// Les deux gaillards, qu'on retrouve à la taverne à partir du 20 (ils ne sont donc plus dans la cour)
+// Les deux gaillards de la cour (personnages originaux). Perceval et Karadoc, à la taverne, ont leur propre allure (taverneScenes.js)
 export const GROS = { vetement: 0x5a6a3e, jambe: 0x4a3a2a, peau: 0xd8a888, cheveux: 0x5a3a20, coiffe: 'hirsute', barbe: 'chaume', carrure: 1.2, ventre: 0.3, taille: 1.02, longueur: 0.5, phase: 0.7 };
 export const MAIGRE = { vetement: 0x9a7a44, jambe: 0x5a4a38, peau: 0xe0b498, cheveux: 0xc8a060, coiffe: 'raide', carrure: 0.9, taille: 1.04, longueur: 0.55, manche: 0.35, phase: 2.1 };
 
@@ -97,7 +97,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   // ── Les deux gaillards (personnages originaux) et le moine ──
   const gros = creerFigurant(GROS);
   const maigre = creerFigurant(MAIGRE);
-  const aLaTaverne = jour >= 20 && jour < 24;      // du 20 au 23, ils sont à la taverne
+  const aLaTaverne = jour >= 21 && jour < 24;      // du 21 au 23, personne devant la chapelle ; le 20, ils jouent au caillou
   if (!aLaTaverne) { add(gros.groupe); add(maigre.groupe); }
 
   const C = P.CHAPELLE;

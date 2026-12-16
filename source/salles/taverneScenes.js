@@ -1,5 +1,7 @@
 // Les personnages et les scènes de la taverne (personnages originaux ; c'est l'extrait sonore, fourni par Joel, qui fait
-// le personnage). Les deux gaillards de la cour sont ici du 20 au 23, toujours à la même table.
+// le personnage). Perceval et Karadoc sont ici du 20 au 23, toujours à la même table, assis l'un en face de l'autre :
+// Perceval (mince, en bleu, cheveux gris mi-longs) sur le banc du fond, Karadoc (corpulent, en rouge, coupe au bol brun foncé)
+// sur le banc côté porte.
 //  20 : il chante (« Sloubi 1, Sloubi 2… ») ; quand on repasse après l'épisode, il n'a pas fini. Case libre.
 //  21 : les poulets — la case ne s'ouvre pas, le tavernier vient nous dire de consommer ; il faut aller commander.
 //  22 : le bonneteau — un tricheur bloque la case ; on perd toujours… sauf si l'on touche Perceval, qui montre la bonne coupe.
@@ -29,6 +31,12 @@ export const REPLIQUES = {
   chouette1: { url: son('chouette-1'), duree: 3 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2.5 }, chouette4: { url: son('chouette-4'), duree: 2 },
   champion: { url: son('champion'), duree: 6 }, neige: { url: son('neige'), duree: 5.5 }
 };
+// Perceval et Karadoc à la taverne (les deux gaillards de la cour gardent leur allure)
+export const PERCEVAL = { ...MAIGRE, vetement: 0x34507e, jambe: 0x4a3e32, cheveux: 0x707176, coiffe: 'raide', longueur: 0.66 };
+export const KARADOC = { ...GROS, vetement: 0x962a22, jambe: 0x3e3026, cheveux: 0x231812, coiffe: 'bol', carrure: 1.24, ventre: 0.34, longueur: 0.66 };
+// leurs places, de part et d'autre de la table, vers le passage (on les voit de profil en passant)
+const SIEGE_P = { x: P.TABLE_DUO.x - 0.4, z: P.TABLE_DUO.z - 0.82 };       // banc du fond, face à la porte
+const SIEGE_K = { x: P.TABLE_DUO.x - 0.4, z: P.TABLE_DUO.z + 0.8 };        // banc côté porte
 const faites = new Set();              // jours dont la scène a été jouée depuis le chargement de la page
 const dites = new Set();               // répliques de la table des chevaliers déjà entendues
 
@@ -135,11 +143,11 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   const retourComptoir = (v = 1.7) => tavernier.marcher([[-4.72, -2.9], [DERRIERE.x, DERRIERE.z]], v, () => { tavernier.ry = cap(1, 0); tavernier.geste('essuyer'); });
 
   // ── La table des chevaliers ──
-  const D = P.TABLE_DUO, zB = D.z - 0.82;
+  const D = P.TABLE_DUO;
   let perceval = null, karadoc = null, chopeK = null, duoDit = false, tDuo = -99;
   if (ouvert) {
-    perceval = perso({ ...MAIGRE, longueur: 0.66 }, { x: D.x - 0.55, z: zB, ry: PI, assis: 1, gestes: ['table'] });
-    karadoc = perso({ ...GROS, longueur: 0.66 }, { x: D.x + 0.55, z: zB, ry: PI, assis: 1, gestes: ['table', 'boire'] });
+    perceval = perso(PERCEVAL, { ...SIEGE_P, ry: PI, assis: 1, gestes: ['table'] });
+    karadoc = perso(KARADOC, { ...SIEGE_K, ry: 0, assis: 1, gestes: ['table', 'boire'] });
     chopeK = enMain(karadoc.f, 1, (F) => O.chope(F, M, 0, -0.06, 0, 1.1, 0));
     perceval.regard = () => (karadoc.parle ? karadoc.a : null);
     karadoc.regard = () => (perceval.parle ? perceval.a : null);
@@ -168,7 +176,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   function* ecouterPuis(j) {
     bloquer(true);
     const la = { x: -1.95, z: 1.0 };
-    yield placer({ ...la, yaw: vers(la, { x: D.x, z: 0.35 }), pitch: -0.1 });
+    yield placer({ ...la, yaw: vers(la, { x: SIEGE_P.x, z: D.z }), pitch: -0.1 });
     yield* parlerDuo(); yield 0.3;
     bloquer(false);
     if (!epreuve(j)) moteur?.ouvrirCase?.(j);
@@ -307,7 +315,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     bloquer(true); cJeu22.montrer(false); tricheur.seuls('table');
     // Perceval vient s'asseoir à côté de nous
     perceval.seuls(); let assis = false;
-    perceval.marcher([[D.x - 0.55, -0.5], [2.6, -2.2], [3.45, -3.55], [TF.x + 1.12, TF.z + 0.05]], 2.2, () => { assis = true; perceval.ry = cap(-1, 0); perceval.assisCible = 1; perceval.geste('table'); });
+    perceval.marcher([[SIEGE_P.x, -0.5], [2.6, -2.2], [3.45, -3.55], [TF.x + 1.12, TF.z + 0.05]], 2.2, () => { assis = true; perceval.ry = cap(-1, 0); perceval.assisCible = 1; perceval.geste('table'); });
     yield asseoir22(); yield () => assis; perceval.regard = () => ({ x: TF.x, z: TF.z }); yield 0.4;
     yield* manche22(); bloquer(false);
   }
@@ -335,7 +343,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     yield 1.2; bloquer(false); moteur?.hauteur?.(); finir(22, 'La case 22 est libre !');
     yield () => tricheur.a.z > 2.6; self.porte.cible = 1; yield () => parti; tricheur.f.groupe.visible = false; self.porte.cible = 0;
     perceval.regard = null;
-    yield 1; if (!perceval.marche) perceval.marcher([[3.45, -3.55], [2.6, -2.2], [D.x - 0.55, -0.5], [D.x - 0.55, zB]], 1.7, () => { perceval.ry = PI; perceval.assisCible = 1; perceval.geste('table'); });
+    yield 1; if (!perceval.marche) perceval.marcher([[3.45, -3.55], [2.6, -2.2], [SIEGE_P.x, -0.5], [SIEGE_P.x, SIEGE_P.z]], 1.7, () => { perceval.ry = PI; perceval.assisCible = 1; perceval.geste('table'); });
   }
 
   // ════ 23 — Le cul de chouette ════
@@ -367,8 +375,9 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     // tout le monde s'installe
     let n = 0; const assis = (p, ry) => () => { p.ry = ry; p.assisCible = 1; p.regard = () => ({ x: TJ.x - 0.3, z: TJ.z }); p.geste('table'); n++; };
     tavernier.marcher([[2.6, -3.35], [5.5, -3.3], [TJ.x + 0.95, TJ.z]], 2.5, assis(tavernier, cap(-1, 0)));
-    karadoc.marcher([[K.x, -0.5], [2.5, -1.1], [2.75, -3.2], [TJ.x, -3.25], [TJ.x, TJ.z - 0.95]], 2.6, assis(karadoc, PI));
-    chopeK.visible = false; perceval.seuls(); perceval.marcher([[D.x - 0.55, -0.55], [2.7, -0.25], [TJ.x, -0.2], [TJ.x, TJ.z + 0.95]], 2.1, assis(perceval, 0));
+    // Karadoc sort de son banc côté porte et fait le tour de la table par la gauche
+    karadoc.marcher([[K.x, 2.4], [-1.75, 2.4], [-1.75, -0.75], [2.5, -1.1], [2.75, -3.2], [TJ.x, -3.25], [TJ.x, TJ.z - 0.95]], 3.0, assis(karadoc, PI));
+    chopeK.visible = false; perceval.seuls(); perceval.marcher([[SIEGE_P.x, -0.55], [2.7, -0.25], [TJ.x, -0.2], [TJ.x, TJ.z + 0.95]], 2.1, assis(perceval, 0));
     yield 0.7; yield asseoir23(); yield () => n === 3; yield 0.4;
     partie23 = true; etat23 = 'lancer'; cDes.montrer(true); bloquer(false);
     message('À vous : touchez les dés pour les lancer.');
