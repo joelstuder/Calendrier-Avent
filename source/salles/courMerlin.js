@@ -19,15 +19,16 @@ let dejaSorti = false;   // pour ce chargement de la page : l'explosion a eu lie
 // suie : visage, cheveux et robe noircis.
 export function creerMerlin({ suie = false } = {}) {
   const f = creerFigurant({
-    vetement: suie ? 0x4a4440 : 0x46506a, mat: 'haillon', robe: true, jambe: 0x2a2622, chaussure: 0x1a120c,
-    peau: suie ? 0x6e5a4e : 0xd8aa8a, cheveux: suie ? 0x1c1a18 : 0xb8b4ac, coiffe: suie ? 'petard' : 'grisonnant',
+    // robe de laine blanche, toute simple (le 17, en sortant de l'explosion, elle est noircie de suie) ; cheveux et barbe gris
+    vetement: suie ? 0x6a645c : 0xdcd4c2, mat: suie ? 'haillon' : 'tissu', robe: true, jambe: 0x2a2622, chaussure: 0x1a120c,
+    peau: suie ? 0x6e5a4e : 0xd8aa8a, cheveux: suie ? 0x1c1a18 : 0x7a7874, coiffe: suie ? 'petard' : 'grisonnant',
     barbe: 'courte', carrure: 0.95, taille: 0.98, longueur: 0.6, ceinture: 0x3a2a1a, manche: 1, humeur: 0, phase: 2.7
   });
   // longue barbe : la barbe courte du visage, prolongée par une pointe qui descend sur la poitrine
   f.groupe.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(f.tete);
   const menton = f.tete.worldToLocal(new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, b.min.z));
-  const barbe = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshStandardMaterial({ color: suie ? 0x2a2624 : 0xc8c4bc, roughness: 1 }));
+  const barbe = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshStandardMaterial({ color: suie ? 0x2a2624 : 0x84817c, roughness: 1 }));
   barbe.scale.set(0.95, 2.1, 0.6); barbe.position.set(menton.x, menton.y - 0.04, menton.z + 0.07); barbe.rotation.x = -0.15;
   f.tete.add(barbe);
   return f;

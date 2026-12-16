@@ -131,9 +131,17 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
   const aEst = cap(1, 0), aOuest = cap(-1, 0);
   let merlin = null, elias = null;
   const elias17 = jour === 17;
-  // Élias (original) : plus jeune, cheveux bruns courts, barbe courte, robe sombre, cape prune
-  elias = creerPerso(add, { vetement: 0x2c2934, robe: true, jambe: 0x1e1a18, chaussure: 0x1a120c, peau: 0xd6a684, cheveux: 0x2a1c14, coiffe: 'court', barbe: 'courte', carrure: 1.02, manteau: 0x4a2238, ceinture: 0x6a4a2a, manche: 1, humeur: 1, phase: 1.7 },
+  // Élias (original) : plus petit que Merlin, cheveux bruns courts, petite moustache et petit bouc, robe sombre, cape prune
+  elias = creerPerso(add, { vetement: 0x2c2934, robe: true, jambe: 0x1e1a18, chaussure: 0x1a120c, peau: 0xd6a684, cheveux: 0x2a1c14, coiffe: 'court', carrure: 0.96, taille: 0.9, manteau: 0x4a2238, ceinture: 0x6a4a2a, manche: 1, humeur: 1, phase: 1.7 },
     elias17 ? { x: 0.2, z: 0.6, ry: aOuest, gestes: ['balayer'] } : { x: E.x, z: E.z, ry: aOuest, gestes: ['touiller'] });
+  {
+    // la petite moustache et le petit bouc, placés d'après la bouche
+    const poil = new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 1 }), b = elias.f.bouche.position;
+    const moustache = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 6, 14, PI * 0.9), poil);
+    moustache.position.set(b.x, b.y + 0.012, b.z - 0.006); moustache.rotation.z = PI * 0.05; moustache.scale.set(1.05, 0.7, 0.8); elias.f.tete.add(moustache);
+    const bouc = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 8), poil);
+    bouc.position.set(b.x, b.y - 0.04, b.z + 0.012); bouc.rotation.set(PI + 0.25, 0, 0); elias.f.tete.add(bouc);
+  }
   salissable(elias);
   const louE = elias17 ? null : enMain(elias.f, 1, louche());
   if (!elias17) {
