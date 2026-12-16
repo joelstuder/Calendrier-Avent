@@ -34,7 +34,7 @@ export const REPLIQUES = {
   compotes: { url: son('compotes'), duree: 2.5 }, magie: { url: son('magie'), duree: 3 }, entendu: { url: son('entendu'), duree: 2.2 },
   fache: { url: son('fache'), duree: 1.3 }, traite: { url: son('traite'), duree: 1.3 },
   plaques1: { url: son('plaques-1'), duree: 4 }, plaques2: { url: son('plaques-2'), duree: 4 }, crepes: { url: son('crepes'), duree: 6 },
-  trouve: { url: son('trouve'), duree: 2.5 }, amateurs: { url: son('amateurs'), duree: 3 }
+  trouve: { url: son('trouve'), duree: 2.5 }, boulet: { url: son('boulet'), duree: 1.45 }
 };
 const faites = new Set();              // jours dont la scène a été jouée depuis le chargement de la page
 
@@ -224,14 +224,17 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
       const tour = [[0.2, 0.6], [1.3, 0.75], [1.2, 1.45], [-0.6, 1.35], [-1.2, 0.5]];
       for (let i = 0; ; i++) {
         elias.seuls('balayer'); elias.regard = null;
+        yield () => T - tBoulet > 2.4;                                  // pas pendant « le boulet »
         const [x, z] = tour[i % tour.length]; yield aller(elias, x, z, 0.45);
         yield 3 + Math.random() * 3;
         if (i % 3 === 2) { elias.seuls('rire'); elias.regard = { x: P.X1, z: P.PORTE.z }; yield 2.4; }      // vers la porte : Merlin est dehors
       }
     })(), true);
   }
-  let tAmateurs = -99;
-  function* amateurs() { tAmateurs = T; elias.seuls('chasser'); elias.regard = visiteur; yield dire(elias, 'amateurs'); elias.seuls('balayer'); elias.regard = null; }
+  // « Oh oh, le boulet ! » : dès qu'on entre, puis si on revient près de lui (au plus une fois par 80 s)
+  let tBoulet = -99, bouletEntree = false;
+  if (elias17) moteur?.precharger?.(REPLIQUES.boulet.url);
+  function* boulet() { tBoulet = T; elias.seuls('rire'); elias.regard = visiteur; yield 0.25; yield dire(elias, 'boulet'); yield 0.7; elias.seuls('balayer'); elias.regard = null; }
 
   // ════ 18 — Le concours de potions ════
   let sablier = null, uSable = 0, retourne = -9, fige = false, prochainePasse = 12, cycle0 = 0, dureeCycle = 95, nExplosions = 0, derniere = '';
@@ -550,7 +553,10 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     if (!occupe()) {
       const v = visiteur();
       if (jour === 18 && merlin) animer18();
-      if (elias17 && !principale && T - tAmateurs > 80 && Math.hypot(v.x - elias.a.x, v.z - elias.a.z) < 3.2) lancer(amateurs(), true);
+      if (elias17 && !principale) {
+        if (!bouletEntree) { if (T - T0 > 1.2) { bouletEntree = true; lancer(boulet(), true); } }
+        else if (T - tBoulet > 80 && Math.hypot(v.x - elias.a.x, v.z - elias.a.z) < 3.2) lancer(boulet(), true);
+      }
       if (jour === 19 && etat19 === 'cache') {
         const tl = T - T0;
         const n = tl > 110 || echecs >= 2 ? 2 : tl > 45 || echecs >= 1 ? 1 : 0;
