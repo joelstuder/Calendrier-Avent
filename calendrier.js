@@ -131,8 +131,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Putain, il est fort, ce con !", personnage: "Merlin", gif: "medias/19.gif", mp3: "medias/19.mp3", mp4: "medias/19.mp4" }
       ] },
-    { jour: 20, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 20, episode: "Livre II — L'Absent", youtube: "https://www.youtube.com/watch?v=t49zE1Ct9nk", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Et toc ! Remonte ton slibard, Lothard !", personnage: "Perceval", gif: "medias/20.gif", mp3: "medias/20.mp3", mp4: "medias/20.mp4" }
+      ] },
     { jour: 21, episode: "Livre III — Le Médiateur", youtube: "https://www.youtube.com/watch?v=N9oKm7dXRN8", debut: 0, fin: 0,
       repliques: [
         { texte: "Ah ben voilà une bonne chose ! Faisons une liste des cons.", personnage: "Père Blaise", gif: "medias/21.gif", mp3: "medias/21.mp3", mp4: "medias/21.mp4" }
