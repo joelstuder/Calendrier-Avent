@@ -30,9 +30,9 @@ const PI = Math.PI;
 const son = (n) => `medias/labo-${n}.mp3`;
 // Un fichier par réplique (voir labo-plan.md) ; duree : durée (s) du geste tant que le son n'est pas fourni
 export const REPLIQUES = {
-  fiole: { url: son('fiole'), duree: 3.5 }, pierres: { url: son('pierres'), duree: 4.5 }, clafoutis: { url: son('clafoutis'), duree: 4 },
-  compotes: { url: son('compotes'), duree: 2.5 }, magie: { url: son('magie'), duree: 3 }, entendu: { url: son('entendu'), duree: 2.2 },
-  fache: { url: son('fache'), duree: 1.3 }, traite: { url: son('traite'), duree: 1.3 },
+  fiole: { url: son('fiole'), duree: 2.04 }, pierres: { url: son('pierres'), duree: 2.25 }, clafoutis: { url: son('clafoutis'), duree: 1.72 },
+  compotes: { url: son('compotes'), duree: 1.59 }, magie: { url: son('magie'), duree: 2.43 }, entendu: { url: son('entendu'), duree: 2.01 },
+  fache: { url: son('fache'), duree: 0.97 }, traite: { url: son('traite'), duree: 1.12 },
   plaques1: { url: son('plaques-1'), duree: 4 }, plaques2: { url: son('plaques-2'), duree: 4 }, crepes: { url: son('crepes'), duree: 6 },
   trouve: { url: son('trouve'), duree: 2.5 }, boulet: { url: son('boulet'), duree: 1.45 }
 };
@@ -179,6 +179,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
 
   // ── Les chaudrons de l'établi (18, 19, 20…) : un pour chacun, sur un petit brasero, et leur fumée colorée ──
   const chaudrons = [];
+  let rage = false;                       // le 18, à la fin de la passe d'armes : ils touillent comme des forcenés
   if (!elias17) {
     for (const [x, couleur, qui] of [[ET.x - 0.95, 0x56e07a, 'merlin'], [ET.x + 0.95, 0xb06ae8, 'elias']]) {
       const g = new THREE.Group(); g.position.set(x, ET.h, ET.z + 0.05); add(g);
@@ -200,7 +201,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
   anim.push(() => {
     for (const c of chaudrons) {
       c.prochain -= DT;
-      if (c.prochain <= 0) { c.prochain = jour === 18 ? 0.42 : 0.9; c.fumee.emettre(new THREE.Vector3(c.x + (Math.random() - 0.5) * 0.08, ET.h + 0.33, ET.z + 0.05), new THREE.Vector3(0, 0.45, 0), jour === 18 ? 6 : 4, 0.16); }
+      if (c.prochain <= 0) { c.prochain = rage ? 0.11 : jour === 18 ? 0.42 : 0.9; c.fumee.emettre(new THREE.Vector3(c.x + (Math.random() - 0.5) * 0.08, ET.h + 0.33, ET.z + 0.05), new THREE.Vector3(0, rage ? 0.9 : 0.45, 0), jour === 18 ? 6 : 4, rage ? 0.24 : 0.16); }
       const dirX = c.qui === 'merlin' ? 1 : -1;
       c.fumee.animer(DT, (q, dt) => {
         const haut = q.p.y > P.H - 0.75;
@@ -209,7 +210,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
         q.p.addScaledVector(q.v, dt);
       });
       c.noire.animer(DT, (q, dt) => { q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(1 - dt * 1.6); q.v.y += dt * 0.4; });
-      c.surface.material.color.setHex(c.couleur).multiplyScalar(0.8 + 0.2 * Math.sin(T * 5 + c.x));
+      c.surface.material.color.setHex(c.couleur).multiplyScalar(rage ? 1.3 + 0.3 * Math.sin(T * 17 + c.x) : 0.8 + 0.2 * Math.sin(T * 5 + c.x));
     }
   });
 
@@ -327,6 +328,72 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     for (const p of [merlin, elias]) p.seuls('touiller');
     prochainePasse = Math.max(prochainePasse, T + 14);
   }
+  // ── Le 18, en entrant au labo : la passe d'armes complète, d'une traite (on ne peut pas bouger pendant ce temps) ──
+  // Les huit sons de Joel s'enchaînent : la fiole, la pluie de pierres, le clafoutis, les compotes, « sait pas faire de
+  // magie » / « j'ai tout entendu », puis ils touillent de rage, le sablier se vide, les deux chaudrons explosent :
+  // « On se fâche ! » (Merlin) — « On traite ! » (Élias). Ensuite, on est libre d'aller ouvrir la case 18
+  // (et les passes reprennent au hasard, comme avant). Une fois par chargement de la page.
+  if (jour === 18) for (const k of ['fiole', 'pierres', 'clafoutis', 'compotes', 'magie', 'entendu', 'fache', 'traite']) moteur?.precharger?.(REPLIQUES[k].url);
+  const tousDeux = (f) => { for (const p of [merlin, elias]) f(p); };
+  function* introduction() {
+    faites.add(18); bloquer(true); fige = false;
+    tousDeux((p) => { p.seuls('touiller'); p.regard = null; });
+    // on s'arrête au milieu de la pièce, face à l'établi : Merlin à gauche, Élias à droite, la case 18 derrière eux
+    const la = { x: 0.45, z: 1.3 };
+    yield placer({ ...la, yaw: vers(la, { x: ET.x, z: ET.z - 0.4 }), pitch: 0.05 });
+    cycle0 = T; dureeCycle = 26;                                     // le sablier part, il se videra à la fin
+    yield 0.7;
+    // 1. Merlin brandit sa potion, fier de lui ; Élias : « … allez chier dans une fiole »
+    merlin.seuls('leverFiole'); fioleM.visible = true; louM.visible = false; merlin.regard = () => elias.a;
+    yield 0.9;
+    elias.seuls('doigt'); elias.regard = () => merlin.a; yield 0.15;
+    yield dire(elias, 'fiole');
+    deborde = T; merlin.regard = () => { const p = new THREE.Vector3(); fioleM.getWorldPosition(p); return { x: p.x, z: p.z }; };
+    merlin.geste('non'); elias.seuls('rire'); yield 1.7;
+    fioleM.visible = false; louM.visible = true; merlin.geste('non', false);
+    // 2. Merlin, vexé, lance un sort : pluie de cailloux ; Élias, mains sur les hanches : « Une pluie de pierres en intérieur, donc ! »
+    merlin.seuls('sort'); merlin.regard = { x: ET.x, z: ET.z }; elias.seuls('touiller'); elias.regard = null; yield 1.0;
+    flashT = T; flash.color.setHex(0xb070ff);
+    for (const c of cailloux) { c.m.visible = true; c.m.position.set(ET.x - 0.7 + Math.random() * 1.5, P.H - 0.15 - Math.random() * 0.3, ET.z + (Math.random() - 0.5) * 0.6); c.v.set(0, -Math.random(), 0); c.rebonds = 0; c.fin = T + 40; }
+    yield 0.8;
+    merlin.seuls('mainsVides'); merlin.regard = null; elias.seuls('hanches'); elias.regard = () => merlin.a; yield 0.25;
+    yield dire(elias, 'pierres'); yield 0.3;
+    // 3. Merlin montre la tarte entamée : « Vous n'êtes pas le plus fort, Môssieur Élias ! »
+    merlin.seuls('montrer'); merlin.montreX = ET.x + 0.66; merlin.montreZ = ET.z + 0.3; merlin.regard = () => elias.a; yield 0.35;
+    yield dire(merlin, 'clafoutis');
+    // 4. Élias le chasse d'un revers de main : « Préparez vos compotes et foutez-moi la paix ! »
+    elias.seuls('chasser'); yield 0.1;
+    yield dire(elias, 'compotes');
+    merlin.seuls('pencher'); merlin.regard = null; elias.seuls('touiller'); yield 0.7;
+    // 5. Élias se tourne vers nous : « Votre Merlin il est bien gentil mais il sait pas faire de magie ! » —
+    //    Merlin se redresse d'un coup : « J'ai tout entendu et c'est honteux !! »
+    elias.seuls('expliquer'); elias.regard = visiteur; yield 0.3;
+    yield dire(elias, 'magie'); yield 0.1;
+    merlin.seuls('doigt'); merlin.regard = () => elias.a; elias.seuls('touiller'); elias.regard = () => merlin.a;
+    yield dire(merlin, 'entendu', { crie: true }); yield 0.3;
+    // 6. ils touillent comme des forcenés en se regardant, la fumée redouble, le sablier se vide
+    rage = true; tousDeux((p) => { p.seuls('touiller'); p.rythme = 10; });
+    merlin.regard = () => elias.a; elias.regard = () => merlin.a;
+    dureeCycle = Math.max(1, T + 2.6 - cycle0);
+    yield 2.6;
+    // 7. les deux chaudrons explosent ; noirs de suie, ils se regardent… « On se fâche ! » — « On traite ! »
+    rage = false; tousDeux((p) => { p.rythme = undefined; });
+    flashT = T; flash.color.setHex(0xffa050);
+    for (const c of chaudrons) for (let i = 0; i < 16; i++) { const a = Math.random() * PI * 2; c.noire.emettre(new THREE.Vector3(c.x, ET.h + 0.32, ET.z + 0.05), new THREE.Vector3(Math.cos(a) * 1.6, 1.2 + Math.random() * 1.8, Math.sin(a) * 1.6), 3.2 + Math.random(), 0.32, 0.9); }
+    tousDeux((p) => { p.suieCible = 1; p.seuls(); p.geste('mainsVides'); p.regard = null; });
+    yield 1.0; merlin.regard = () => elias.a; elias.regard = () => merlin.a; yield 1.0;
+    merlin.seuls('doigt'); yield dire(merlin, 'fache'); merlin.seuls(); yield 0.25;
+    elias.seuls('expliquer'); yield dire(elias, 'traite'); elias.seuls(); yield 0.6;
+    tousDeux((p) => { p.seuls('epousseter'); p.regard = null; p.suieCible = 0; });
+    yield 2.4; retourne = T; yield 1.0;
+    cycle0 = T; dureeCycle = 160 + Math.random() * 20; nExplosions = 0;
+    tousDeux((p) => p.seuls('touiller'));
+    prochainePasse = T + 35; derniere = 'entendu';
+    bloquer(false); principale = null;
+    message('À vous : la case 18 vous attend, derrière l\'établi.');
+  }
+  let introPrete = false;
+  self.arrive = () => { introPrete = true; };
   // le visiteur regarde-t-il l'établi ?
   const regardeEtabli = () => {
     const v = visiteur(), dx = ET.x - v.x, dz = ET.z - v.z, d = Math.hypot(dx, dz);
@@ -552,6 +619,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     T = t; DT = dt; if (T0 === null) { T0 = t; cycle0 = t; prochainePasse = t + 12; }
     if (!occupe()) {
       const v = visiteur();
+      if (jour === 18 && merlin && !faites.has(18) && !principale && (introPrete || T - T0 > 4)) lancer(introduction());
       if (jour === 18 && merlin) animer18();
       if (elias17 && !principale) {
         if (!bouletEntree) { if (T - T0 > 1.2) { bouletEntree = true; lancer(boulet(), true); } }
@@ -582,6 +650,6 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     }
     for (const c of contours) c.animer(t, dt);
   };
-  self.test = { get etat() { return { etat19, indice, echecs, fige, uSable, nExplosions, principale: !!principale, faites: [...faites], crepesDit }; }, merlin, elias, plaques, passe: (n) => { derniere = ''; lancer((function* () { yield* PASSES[n](); for (const p of [merlin, elias]) { p.seuls('touiller'); p.regard = null; } })()); }, exploser: () => lancer(explosion()), poudre: () => lancer(poudre()), toucherMur, revelerCase: () => lancer(revelerCase()), revelerFioles: () => lancer(revelerFioles()), revelerSiege: () => lancer(revelerSiege()), set indice(n) { indice = n; }, reinit() { T0 = null; } };
+  self.test = { get etat() { return { etat19, indice, echecs, fige, uSable, nExplosions, principale: !!principale, faites: [...faites], crepesDit }; }, merlin, elias, plaques, passe: (n) => { derniere = ''; lancer((function* () { yield* PASSES[n](); for (const p of [merlin, elias]) { p.seuls('touiller'); p.regard = null; } })()); }, exploser: () => lancer(explosion()), poudre: () => lancer(poudre()), toucherMur, revelerCase: () => lancer(revelerCase()), revelerFioles: () => lancer(revelerFioles()), revelerSiege: () => lancer(revelerSiege()), set indice(n) { indice = n; }, reinit() { T0 = null; }, introduction: () => lancer(introduction()) };
   return self;
 }

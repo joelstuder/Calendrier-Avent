@@ -167,7 +167,7 @@ export function construireLabo({ res, moteur }) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) G.boite(M.meuble, 0.1, h - 0.08, 0.1, x + sx * (l / 2 - 0.1), (h - 0.08) / 2, z + sz * (p / 2 - 0.1));
     G.boite(M.meuble, l - 0.2, 0.04, p - 0.15, x, 0.22, z);
     // en dessous : jarres, un panier, des livres
-    for (let i = 0; i < 3; i++) G.ajouter(M.gres, tour([[0, 0], [0.1, 0], [0.13, 0.1], [0.12, 0.24], [0.06, 0.3], [0, 0.3]]), x - 0.8 + i * 0.32, 0.24, z + (i % 2) * 0.1, 0, i, 0);
+    for (let i = 0; i < 3; i++) G.ajouter(M.gresSombre, tour([[0, 0], [0.1, 0], [0.13, 0.1], [0.12, 0.24], [0.06, 0.3], [0, 0.3]]), x - 0.8 + i * 0.32, 0.24, z + (i % 2) * 0.1, 0, i, 0);
     for (let i = 0; i < 4; i++) G.boite([M.cuirLivre, M.cuirLivre2, M.cuirLivre3][i % 3], 0.34, 0.07, 0.24, x + 0.5, 0.275 + i * 0.07, z, (r() - 0.5) * 0.4);
     // dessus
     const y = h;
@@ -347,6 +347,7 @@ export function construireLabo({ res, moteur }) {
     groupe: pivot, ouverture: 0, cible: 0, vers: 'cour',
     arret: { x: X1 - 1.5, z: zd, yaw: -PI / 2, pitch: 0 }, traversee: { x: X1 + 0.7, z: zd, yaw: -PI / 2, pitch: 0 },
     seuil: { x: X1 - 0.45, z: zd }, arrivee: { x: X1 - 1.35, z: zd + 0.05, yaw: PI / 2 + 0.12, pitch: -0.04 }, delaiOuverture: 1100,
+    apresArrivee() { scenes.arrive?.(); },
     animer(dt) { this.ouverture += (this.cible - this.ouverture) * Math.min(1, dt * 2.4); pivot.rotation.y = this.ouverture * 1.45; passage.intensity = this.ouverture * 7; }
   };
   const act = { type: 'retour' };

@@ -44,8 +44,9 @@ window.CALENDRIER = {
     // la cour : un carrefour (château, labo de Merlin, Grande Porte vers la taverne), ouverte dès le 14 ;
     // sa case (la 24) se voit dès le 14 ; le 24, on y revient depuis la taverne, sous la neige
     { id: "cour",           nom: "La cour du château",         jours: [24], ouverture: 14, departPremierJour: "taverne" },
-    // le 17 on part de la salle du trône ; le 19 de la cour (la case 19 est cachée au labo, sous une plaque de dissimulation)
-    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19], departPremierJour: "salle-du-trone", departJours: { 19: "cour" } },
+    // le 17 on part de la salle du trône ; le 18 et le 19 de la cour, devant la porte du château (le 18, la passe d'armes
+    // se joue en entrant au labo ; le 19, la case est cachée au labo, sous une plaque de dissimulation)
+    { id: "labo-merlin",    nom: "Le laboratoire de Merlin",   jours: [17, 18, 19], departPremierJour: "salle-du-trone", departJours: { 18: "cour", 19: "cour" } },
     // le chemin de la forêt, entre la Grande Porte de la cour et la taverne (pas de case)
     { id: "chemin",         nom: "Le chemin de la taverne",    jours: [], ouverture: 20 },
     // le 20, on part du labo de Merlin (ou de la cour, si le labo n'est pas construit)
