@@ -127,8 +127,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Non, allez, ça devient débile, je m'en vais.", personnage: "Arthur", gif: "medias/18.gif", mp3: "medias/18.mp3", mp4: "medias/18.mp4" }
       ] },
-    { jour: 19, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 19, episode: "Livre I — Les Défis de Merlin", youtube: "https://www.youtube.com/watch?v=lezW61JQMms", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Putain, il est fort, ce con !", personnage: "Merlin", gif: "medias/19.gif", mp3: "medias/19.mp3", mp4: "medias/19.mp4" }
+      ] },
     { jour: 20, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 21, episode: "Livre III — Le Médiateur", youtube: "https://www.youtube.com/watch?v=N9oKm7dXRN8", debut: 0, fin: 0,
