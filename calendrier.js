@@ -123,8 +123,10 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Mais évidemment, c'est sans alcool !", personnage: "Merlin", gif: "medias/17.gif", mp3: "medias/17.mp3", mp4: "medias/17.mp4" }
       ] },
-    { jour: 18, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 18, episode: "Livre III — Le Sanglier de Cornouailles", youtube: "https://www.youtube.com/watch?v=SAo5dt4-HaM", debut: 0, fin: 0,
+      repliques: [
+        { texte: "Non, allez, ça devient débile, je m'en vais.", personnage: "Arthur", gif: "medias/18.gif", mp3: "medias/18.mp3", mp4: "medias/18.mp4" }
+      ] },
     { jour: 19, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 20, episode: "", youtube: "", debut: 0, fin: 0,
