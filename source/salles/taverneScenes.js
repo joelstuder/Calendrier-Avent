@@ -29,7 +29,7 @@ export const REPLIQUES = {
   poulets1: { url: son('poulets-1'), duree: 4.5 }, poulets2: { url: son('poulets-2'), duree: 3 },
   bonneteau1: { url: son('bonneteau-1'), duree: 3 }, bonneteau2: { url: son('bonneteau-2'), duree: 2.5 }, bonneteau3: { url: son('bonneteau-3'), duree: 1.2 },
   chouette1: { url: son('chouette-1'), duree: 3 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2.5 }, chouette4: { url: son('chouette-4'), duree: 2 },
-  champion: { url: son('champion'), duree: 6 }, neige: { url: son('neige'), duree: 5.5 }
+  champion: { url: son('champion'), duree: 27.6 }, neige: { url: son('neige'), duree: 5.5 }
 };
 // Perceval et Karadoc à la taverne (les deux gaillards de la cour gardent leur allure)
 export const PERCEVAL = { ...MAIGRE, vetement: 0x34507e, jambe: 0x4a3e32, cheveux: 0x707176, coiffe: 'raide', longueur: 0.66 };
@@ -60,6 +60,8 @@ export const GESTES = {
   hanches(f, t, k) { for (const s of [-1, 1]) bras(f, s, -0.25, 1.2, k, s * 0.62); },
   frisson(f, t, k) { bras(f, 1, 0.6, 2.0 + 0.1 * Math.sin(t * 17), k, -0.38); bras(f, -1, 0.75, 1.35 + 0.05 * Math.sin(t * 19), k, 0.05); f.haut.rotation.z += 0.025 * Math.sin(t * 41) * k; mele(f.haut, 'x', -0.14, k); },
   poignard(f, t, k, p) { const c = p.coup ?? 0; bras(f, 1, 2.9 - 1.9 * c, 0.6 - 0.35 * c, k, 0.05); mele(f.haut, 'x', 0.1 - 0.42 * c, k); },
+  // soulever le drap de la cage, de la main gauche (côté cage) ; p.montreX : hauteur du bras
+  drap(f, t, k, p) { bras(f, -1, p.montreX ?? 1, 0.12, k, -0.15); mele(f.haut, 'x', -0.12, k); },
   non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; }
 };
 
@@ -419,12 +421,32 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     zone(0.5, 0.5, 0.65, P.CAGE.x, C.h + 0.22, P.CAGE.z, cage.groupe.children[0].userData.action.toucher);
     anim.push(() => { leve += (leveCible - leve) * Math.min(1, DT * 6); const r = leve > 0.1 ? 0 : Math.max(0, Math.sin(T * 0.9) * 1.6 - 0.5); cage.animer(T, { remue: Math.min(1, r), leve, regard: -0.2 }); });
   }
+  // On touche la cage : le tavernier vient, se tourne vers elle et retire le drap au début de sa réplique (27,6 s) ;
+  // on regarde le furet quelques secondes, puis on peut repartir pendant qu'il continue de parler (il nous suit du regard).
+  // Le drap revient à la fin de la réplique. Si une autre scène commence entre-temps, il s'arrête net.
+  let championEnCours = false;
   function* sceneChampion() {
     bloquer(true); const avant = { ...tavernier.g }, av = cTavernier.actif; cCage.montrer(false); cTavernier.montrer(false); const ecl = eclairageCible; eclairageCible = 1; tavernier.seuls();
-    const la = { x: -2.75, z: P.CAGE.z + 0.1 }; let ok = false; tavernier.marcher([[-4.62, P.CAGE.z + 0.75]], 1.9, () => { ok = true; tavernier.ry = cap(1, -0.25); });
-    yield placer({ ...la, yaw: PI / 2, pitch: -0.24 }); yield () => ok; tavernier.regard = visiteur; tavernier.geste('expliquer');
-    const fin = dire(tavernier, 'champion'); yield 1.6; leveCible = 1; yield fin; yield 1.2; leveCible = 0; yield 0.6; bloquer(false); principale = null;
-    tavernier.regard = null; tavernier.seuls(); tavernier.marcher([[DERRIERE.x, DERRIERE.z]], 1.6, () => { tavernier.ry = cap(1, 0); Object.assign(tavernier.g, avant); if (av) { cTavernier.montrer(true); eclairageCible = ecl; tavernier.regard = visiteur; } });
+    const la = { x: -2.75, z: P.CAGE.z + 0.1 }, ici = { x: -4.62, z: P.CAGE.z + 0.75 }; let ok = false;
+    tavernier.marcher([[ici.x, ici.z]], 1.9, () => { ok = true; tavernier.ry = cap(P.CAGE.x - ici.x, P.CAGE.z - ici.z); });
+    yield placer({ ...la, yaw: PI / 2, pitch: -0.24 }); yield () => ok; yield 0.35;
+    championEnCours = true; const t0 = T;
+    // il attrape le drap…
+    tavernier.regard = { x: P.CAGE.x, z: P.CAGE.z }; tavernier.montreX = 0.85; tavernier.geste('drap');
+    const fin = dire(tavernier, 'champion'); yield 0.45;
+    // …le soulève d'un geste…
+    leveCible = 1; for (let i = 0; i < 8; i++) { tavernier.montreX = 0.85 + (2.5 - 0.85) * lisse((i + 1) / 8); yield 0.06; }
+    yield 0.5;
+    // …et se tourne vers nous pour vanter son champion
+    tavernier.seuls('expliquer'); tavernier.regard = visiteur; tavernier.ry = cap(1, -0.25);
+    // on a le temps de regarder le furet, puis on est libre (la réplique continue)
+    yield 9.5 - (T - t0); bloquer(false); principale = null;
+    const coupe = () => principale !== null;
+    yield () => fin() || coupe();
+    championEnCours = false; leveCible = 0; tAccueil = T;
+    if (coupe()) { tavernier.parleFin = -1; tavernier.geste('expliquer', false); cCage.montrer(true); return; }   // une autre scène a pris la main
+    yield 0.6;
+    tavernier.regard = null; tavernier.seuls(); tavernier.marcher([[DERRIERE.x, DERRIERE.z]], 1.6, () => { tavernier.ry = cap(1, 0); Object.assign(tavernier.g, avant); if (av) { cCage.montrer(true); eclairageCible = ecl; tavernier.regard = visiteur; } });
     yield 20; cCage.montrer(true);
   }
   touchable(tavernier.f.groupe, () => {
@@ -476,7 +498,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     if (!occupe()) {
       const v = visiteur();
       // en passant devant leur table
-      if (ouvert && !principale && aTable()) {
+      if (ouvert && !principale && !championEnCours && aTable()) {
         const d = Math.hypot(v.x - D.x, v.z - (D.z - 0.4));
         const neuf = jour === 20 && moteur?.regardee?.(20) && !dites.has('sloubi2');
         if (d < 2.75 && (!duoDit || (neuf && T - tDuo > 4) || T - tDuo > 75)) lancer(parlerDuo(), true);
