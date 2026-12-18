@@ -33,10 +33,16 @@ export const REPLIQUES = {
   fiole: { url: son('fiole'), duree: 2.04 }, pierres: { url: son('pierres'), duree: 2.25 }, clafoutis: { url: son('clafoutis'), duree: 1.72 },
   compotes: { url: son('compotes'), duree: 1.59 }, magie: { url: son('magie'), duree: 2.43 }, entendu: { url: son('entendu'), duree: 2.01 },
   fache: { url: son('fache'), duree: 0.97 }, traite: { url: son('traite'), duree: 1.12 },
-  plaques1: { url: son('plaques-1'), duree: 4 }, plaques2: { url: son('plaques-2'), duree: 4 }, crepes: { url: son('crepes'), duree: 6 },
+  plaques1: { url: son('plaques-1'), duree: 3.53 }, plaques2: { url: son('plaques-2'), duree: 3.4 }, crepes: { url: son('crepes'), duree: 8.67 },
   trouve: { url: son('trouve'), duree: 2.5 }, boulet: { url: son('boulet'), duree: 1.45 }
 };
-const faites = new Set();              // jours dont la scène a été jouée depuis le chargement de la page
+const faites = new Set();
+// Le 19 : le temps passé au labo s'additionne sur toute la journée (toutes les entrées, et d'un chargement à l'autre,
+// gardé sur l'appareil), comme les touchers ratés depuis le chargement de la page : en revenant après avoir cherché
+// ailleurs, on retrouve les indices où on les avait laissés. La clé commence comme celle du temps du jour : le bouton
+// « effacer les cases vues » de l'aperçu la remet aussi à zéro.
+const CLE_TEMPS_LABO = 'kaamelott-avent-temps-jour-labo-';
+let tempsLabo = null, echecs19 = 0;              // jours dont la scène a été jouée depuis le chargement de la page
 
 // ── Gestes en plus de ceux de la taverne ──
 const mele = (o, axe, v, k) => { o.rotation[axe] += (v - o.rotation[axe]) * k; };
@@ -333,6 +339,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
   // magie » / « j'ai tout entendu », puis ils touillent de rage, le sablier se vide, les deux chaudrons explosent :
   // « On se fâche ! » (Merlin) — « On traite ! » (Élias). Ensuite, on est libre d'aller ouvrir la case 18
   // (et les passes reprennent au hasard, comme avant). Une fois par chargement de la page.
+  if (jour === 19) for (const k of ['plaques1', 'plaques2', 'crepes']) moteur?.precharger?.(REPLIQUES[k].url);
   if (jour === 18) for (const k of ['fiole', 'pierres', 'clafoutis', 'compotes', 'magie', 'entendu', 'fache', 'traite']) moteur?.precharger?.(REPLIQUES[k].url);
   const tousDeux = (f) => { for (const p of [merlin, elias]) f(p); };
   function* introduction() {
@@ -486,7 +493,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
   });
 
   // ── Merlin le 19 : la brasse dans le vide, il s'assoit sur rien, il se cogne contre la plaque ──
-  let indice = 0, echecs = 0, tMarmonne = 6, nMarmonne = 0, crepesDit = false, tCrepes = -99, boucleM = null, assisSurRien = false, chute = -9, quatrePattes = false, choc = -9;
+  let indice = 0, tMarmonne = 0, nMarmonne = 0, crepesDit = false, tCrepes = -99, boucleM = null, assisSurRien = false, chute = -9, quatrePattes = false, choc = -9;
   const grimoire = merlin ? (() => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.22), M.cuirLivre); g.add(b); const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.2), M.parchemin); p.position.y = 0.028; g.add(p); g.position.set(0, 0.05, -0.38); g.rotation.x = -0.5; g.visible = false; merlin.f.haut.add(g); return g; })() : null;
   const ondes = nuage(4, 0xe8f0ff, { additif: true, opacite: 0.7 });
   anim.push(() => ondes.animer(DT, (q) => { q.s.scale.setScalar(0.2 + (q.vie / q.max) * 1.6); }));
@@ -530,7 +537,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     if (etat19 !== 'cache' || principale) return;
     const p = hit?.point;
     if (p && p.x < P.X0 + 0.4 && Math.abs(p.z - Cq.z) < 0.95 && p.y > 0.55 && p.y < 2.75) { lancer(revelerCase()); return; }
-    echecs++; message('Il n\'y a rien ici… en apparence.');
+    echecs19++; message('Il n\'y a rien ici… en apparence.');
   }
   if (jour === 19) {
     touchable(pCase.g, () => { if (!principale && (etat19 === 'cache' || etat19 === 'poudre')) lancer(revelerCase()); });
@@ -548,7 +555,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     if (indice >= 2) lancer(poudre());
     else if (!elias.parle && T - tCrepes > 8) lancer(crepes(), true);
   }
-  function* crepes() { crepesDit = true; tCrepes = T; elias.seuls('rire'); elias.regard = visiteur; yield 0.6; elias.seuls('expliquer'); yield dire(elias, 'crepes'); elias.seuls('touiller'); if (indice >= 2 && etat19 === 'cache') { elias.geste('signe'); } else elias.regard = null; }
+  function* crepes() { crepesDit = true; yield () => !merlin.parle; yield 0.4; tCrepes = T; elias.seuls('rire'); elias.regard = visiteur; yield 0.6; elias.seuls('expliquer'); yield dire(elias, 'crepes'); elias.seuls('touiller'); if (indice >= 2 && etat19 === 'cache') { elias.geste('signe'); } else elias.regard = null; }
   function* poudre() {
     etat19 = 'poudre'; bloquer(true); cElias.montrer(false);
     if (boucleM) { arreter(boucleM); boucleM = null; }
@@ -626,16 +633,21 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
         else if (T - tBoulet > 80 && Math.hypot(v.x - elias.a.x, v.z - elias.a.z) < 3.2) lancer(boulet(), true);
       }
       if (jour === 19 && etat19 === 'cache') {
-        const tl = T - T0;
-        const n = tl > 110 || echecs >= 2 ? 2 : tl > 45 || echecs >= 1 ? 1 : 0;
+        if (tempsLabo === null) { try { tempsLabo = +localStorage.getItem(CLE_TEMPS_LABO + jour) || 0; } catch { tempsLabo = 0; } }
+        tempsLabo += DT;
+        if (Math.floor(tempsLabo / 2) !== Math.floor((tempsLabo - DT) / 2)) { try { localStorage.setItem(CLE_TEMPS_LABO + jour, tempsLabo.toFixed(1)); } catch { /* rien */ } }
+        const tl = tempsLabo;
+        const n = tl > 110 || echecs19 >= 2 ? 2 : tl > 45 || echecs19 >= 1 ? 1 : 0;
         if (n > indice) {
           indice = n;
           if (n === 2) { cElias.montrer(true); elias.geste('signe'); elias.regard = visiteur; message('Élias a l\'air d\'en savoir plus… Touchez-le.'); }
         }
         // Élias se moque, la première fois qu'on passe près de lui
-        if (!crepesDit && !principale && Math.hypot(v.x - elias.a.x, v.z - elias.a.z) < 3.4) lancer(crepes(), true);
+        if (!crepesDit && !principale && !merlin.parle && Math.hypot(v.x - elias.a.x, v.z - elias.a.z) < 3.4) lancer(crepes(), true);
         // Merlin marmonne en cherchant
-        if (boucleM && !merlin.parle && !elias.parle && !principale && T > tMarmonne && !loin(merlin, 6.5)) { tMarmonne = T + 14 + Math.random() * 8; dire(merlin, nMarmonne++ % 2 ? 'plaques2' : 'plaques1'); }
+        // (toutes les 10 à 15 s, d'un début de réplique au suivant, et au moins 3 s de silence entre deux)
+        if (!tMarmonne) tMarmonne = T + 2.5;
+        if (boucleM && !merlin.parle && !elias.parle && !principale && T > tMarmonne && !loin(merlin, 6.5)) { const cle = nMarmonne++ % 2 ? 'plaques2' : 'plaques1'; tMarmonne = T + Math.max(10 + Math.random() * 5, REPLIQUES[cle].duree + 3); dire(merlin, cle); }
       }
     }
     avancerPistes();
@@ -650,6 +662,6 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     }
     for (const c of contours) c.animer(t, dt);
   };
-  self.test = { get etat() { return { etat19, indice, echecs, fige, uSable, nExplosions, principale: !!principale, faites: [...faites], crepesDit }; }, merlin, elias, plaques, passe: (n) => { derniere = ''; lancer((function* () { yield* PASSES[n](); for (const p of [merlin, elias]) { p.seuls('touiller'); p.regard = null; } })()); }, exploser: () => lancer(explosion()), poudre: () => lancer(poudre()), toucherMur, revelerCase: () => lancer(revelerCase()), revelerFioles: () => lancer(revelerFioles()), revelerSiege: () => lancer(revelerSiege()), set indice(n) { indice = n; }, reinit() { T0 = null; }, introduction: () => lancer(introduction()) };
+  self.test = { get etat() { return { etat19, indice, echecs: echecs19, tempsLabo, fige, uSable, nExplosions, principale: !!principale, faites: [...faites], crepesDit }; }, merlin, elias, plaques, passe: (n) => { derniere = ''; lancer((function* () { yield* PASSES[n](); for (const p of [merlin, elias]) { p.seuls('touiller'); p.regard = null; } })()); }, exploser: () => lancer(explosion()), poudre: () => lancer(poudre()), toucherMur, revelerCase: () => lancer(revelerCase()), revelerFioles: () => lancer(revelerFioles()), revelerSiege: () => lancer(revelerSiege()), set indice(n) { indice = n; }, reinit() { T0 = null; }, introduction: () => lancer(introduction()) };
   return self;
 }
