@@ -493,7 +493,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
   });
 
   // ── Merlin le 19 : la brasse dans le vide, il s'assoit sur rien, il se cogne contre la plaque ──
-  let indice = 0, tMarmonne = 0, nMarmonne = 0, crepesDit = false, tCrepes = -99, boucleM = null, assisSurRien = false, chute = -9, quatrePattes = false, choc = -9;
+  let indice = 0, eliasMoque = false, tMarmonne = 0, nMarmonne = 0, crepesDit = false, tCrepes = -99, boucleM = null, assisSurRien = false, chute = -9, quatrePattes = false, choc = -9;
   const grimoire = merlin ? (() => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.22), M.cuirLivre); g.add(b); const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.2), M.parchemin); p.position.y = 0.028; g.add(p); g.position.set(0, 0.05, -0.38); g.rotation.x = -0.5; g.visible = false; merlin.f.haut.add(g); return g; })() : null;
   const ondes = nuage(4, 0xe8f0ff, { additif: true, opacite: 0.7 });
   anim.push(() => ondes.animer(DT, (q) => { q.s.scale.setScalar(0.2 + (q.vie / q.max) * 1.6); }));
@@ -555,7 +555,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
     if (indice >= 2) lancer(poudre());
     else if (!elias.parle && T - tCrepes > 8) lancer(crepes(), true);
   }
-  function* crepes() { crepesDit = true; yield () => !merlin.parle; yield 0.4; tCrepes = T; elias.seuls('rire'); elias.regard = visiteur; yield 0.6; elias.seuls('expliquer'); yield dire(elias, 'crepes'); elias.seuls('touiller'); if (indice >= 2 && etat19 === 'cache') { elias.geste('signe'); } else elias.regard = null; }
+  function* crepes() { crepesDit = true; eliasMoque = true; yield () => !merlin.parle; yield 0.4; tCrepes = T; elias.seuls('rire'); elias.regard = visiteur; yield 0.6; elias.seuls('expliquer'); yield () => !merlin.parle; yield dire(elias, 'crepes'); eliasMoque = false; tMarmonne = Math.max(tMarmonne, T + 2.5); elias.seuls('touiller'); if (indice >= 2 && etat19 === 'cache') { elias.geste('signe'); } else elias.regard = null; }
   function* poudre() {
     etat19 = 'poudre'; bloquer(true); cElias.montrer(false);
     if (boucleM) { arreter(boucleM); boucleM = null; }
@@ -647,7 +647,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, VERRES,
         // Merlin marmonne en cherchant
         // (toutes les 10 à 15 s, d'un début de réplique au suivant, et au moins 3 s de silence entre deux)
         if (!tMarmonne) tMarmonne = T + 2.5;
-        if (boucleM && !merlin.parle && !elias.parle && !principale && T > tMarmonne && !loin(merlin, 6.5)) { const cle = nMarmonne++ % 2 ? 'plaques2' : 'plaques1'; tMarmonne = T + Math.max(10 + Math.random() * 5, REPLIQUES[cle].duree + 3); dire(merlin, cle); }
+        if (boucleM && !merlin.parle && !elias.parle && !eliasMoque && !principale && T > tMarmonne && !loin(merlin, 6.5)) { const cle = nMarmonne++ % 2 ? 'plaques2' : 'plaques1'; tMarmonne = T + Math.max(10 + Math.random() * 5, REPLIQUES[cle].duree + 3); dire(merlin, cle); }
       }
     }
     avancerPistes();
