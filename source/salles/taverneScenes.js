@@ -23,8 +23,8 @@ const PI = Math.PI;
 const son = (n) => `medias/taverne-${n}.mp3`;
 // Un fichier par réplique (voir taverne-plan.md) ; duree : durée (s) du geste tant que le son n'est pas fourni
 export const REPLIQUES = {
-  sloubi1: { url: son('sloubi-1'), duree: 5 }, sloubi2: { url: son('sloubi-2'), duree: 5 },
-  duo21: { url: son('duo-21'), duree: 5 }, duo22: { url: son('duo-22'), duree: 5 }, duo23: { url: son('duo-23'), duree: 5 },
+  sloubi1: { url: son('sloubi-1'), duree: 5.3 }, sloubi2: { url: son('sloubi-2'), duree: 5.4 },
+  duo21: { url: son('duo-21'), duree: 29.8 }, duo22: { url: son('duo-22'), duree: 18.1 }, duo23: { url: son('duo-23'), duree: 12.9 },   // sirop, bocal à anchois, échelle
   accueil: { url: son('accueil'), duree: 2.5 },
   poulets1: { url: son('poulets-1'), duree: 4.5 }, poulets2: { url: son('poulets-2'), duree: 3 },
   bonneteau1: { url: son('bonneteau-1'), duree: 3 }, bonneteau2: { url: son('bonneteau-2'), duree: 2.5 }, bonneteau3: { url: son('bonneteau-3'), duree: 1.2 },
@@ -62,6 +62,21 @@ export const GESTES = {
   poignard(f, t, k, p) { const c = p.coup ?? 0; bras(f, 1, 2.9 - 1.9 * c, 0.6 - 0.35 * c, k, 0.05); mele(f.haut, 'x', 0.1 - 0.42 * c, k); },
   // soulever le drap de la cage, de la main gauche (côté cage) ; p.montreX : hauteur du bras
   drap(f, t, k, p) { bras(f, -1, p.montreX ?? 1, 0.12, k, -0.15); mele(f.haut, 'x', -0.12, k); },
+  // le Sloubi : il tape dans ses mains en rythme, se dandine, puis lève les bras et les agite, et recommence
+  sloubi(f, t, k) {
+    const b = t * 2.3, c = b % 8, w = Math.min(1, Math.max(0, (c - 5) * 2.5)) - Math.min(1, Math.max(0, (c - 7.6) * 2.5));
+    const o = 0.5 + 0.5 * Math.cos(2 * PI * b);                     // 0 : mains jointes (clap), 1 : écartées
+    for (const s of [-1, 1]) {
+      const ex = 1.2 + (2.65 - 1.2) * w + 0.08 * Math.sin(2 * PI * b), cx = 1.45 + (0.35 - 1.45) * w;
+      const ez = s * ((-0.2 + 0.5 * o) * (1 - w) + (0.32 + 0.22 * Math.sin(2 * PI * b + s)) * w);
+      bras(f, s, ex, cx, k, ez);
+    }
+    f.haut.rotation.z += 0.13 * Math.sin(PI * b) * k; f.haut.rotation.x += (0.05 * Math.abs(Math.sin(2 * PI * b)) - 0.04) * k;
+    f.haut.position.y += 0.012 * Math.abs(Math.sin(2 * PI * b)) * k;
+    f.tete.rotation.z += 0.16 * Math.sin(PI * b + 0.6) * k; f.tete.rotation.x += 0.1 * Math.abs(Math.sin(2 * PI * b)) * k;
+  },
+  // l'autre suit le rythme de la tête et des épaules
+  rythme(f, t, k) { const b = t * 2.3; f.tete.rotation.x += 0.09 * Math.abs(Math.sin(2 * PI * b)) * k; f.haut.rotation.z += 0.05 * Math.sin(PI * b) * k; },
   non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; }
 };
 
@@ -146,7 +161,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
 
   // ── La table des chevaliers ──
   const D = P.TABLE_DUO;
-  let perceval = null, karadoc = null, chopeK = null, duoDit = false, tDuo = -99;
+  let perceval = null, karadoc = null, chopeK = null, duoDit = false, tDuo = -99, parti = false;   // parti : on s'est éloigné de leur table depuis la dernière réplique
   if (ouvert) {
     perceval = perso(PERCEVAL, { ...SIEGE_P, ry: PI, assis: 1, gestes: ['table'] });
     karadoc = perso(KARADOC, { ...SIEGE_K, ry: 0, assis: 1, gestes: ['table', 'boire'] });
@@ -167,11 +182,12 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   // leur réplique du jour
   function* parlerDuo() {
     duoDit = true; tDuo = T;
-    const cle = jour === 20 ? (moteur?.regardee?.(20) ? 'sloubi2' : 'sloubi1') : `duo${jour}`;
-    dites.add(cle);
-    const g = jour === 20 ? 'chanter' : 'expliquer';
-    perceval.geste(g); const fin = dire(perceval, cle); karadoc.geste('boire', false);
-    yield fin; perceval.geste(g, false); karadoc.geste('boire');
+    // le 20 : Sloubi 1, 2, 3 la première fois, puis Sloubi 322, 323 quand on repasse
+    const cle = jour === 20 ? (dites.has('sloubi1') ? 'sloubi2' : 'sloubi1') : `duo${jour}`;
+    dites.add(cle); parti = false;
+    const g = jour === 20 ? 'sloubi' : 'expliquer';
+    perceval.geste(g); const fin = dire(perceval, cle); karadoc.geste('boire', false); if (jour === 20) karadoc.geste('rythme');
+    yield fin; perceval.geste(g, false); karadoc.geste('rythme', false); karadoc.geste('boire');
   }
   const aTable = () => perceval && !perceval.marche && Math.hypot(perceval.a.x - perceval.maison.x, perceval.a.z - perceval.maison.z) < 0.1;
   // on veut ouvrir la case du jour sans les avoir écoutés : on s'arrête devant eux, puis on y va
@@ -500,8 +516,9 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
       // en passant devant leur table
       if (ouvert && !principale && !championEnCours && aTable()) {
         const d = Math.hypot(v.x - D.x, v.z - (D.z - 0.4));
-        const neuf = jour === 20 && moteur?.regardee?.(20) && !dites.has('sloubi2');
-        if (d < 2.75 && (!duoDit || (neuf && T - tDuo > 4) || T - tDuo > 75)) lancer(parlerDuo(), true);
+        if (d > 3.6 && !perceval.parle) parti = true;
+        const neuf = jour === 20 && parti && !dites.has('sloubi2') && T - tDuo > 8;     // le 20, on repasse : la suite du Sloubi
+        if (d < 2.75 && !perceval.parle && (!duoDit || neuf || T - tDuo > 75)) lancer(parlerDuo(), true);
       }
       // en passant devant le comptoir
       if (ouvert && !principale && !tavernier.marche && tavernier.a.x < -4.3 && !tavernier.parle && !perceval.parle && etape21 !== 'commander' && T - tAccueil > 90 && T - tDuo > 7 && v.x < -2.2 && Math.abs(v.z - DERRIERE.z) < 2) lancer(sceneAccueil(), true);
