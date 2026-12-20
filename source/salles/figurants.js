@@ -15,6 +15,10 @@ const COIFFES_PLUS = {
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.108, 18, 12, 0, PI * 2, 0, PI * 0.55), 0, o + 0.014, 0.012, 0.6, 0, 0, 0.95, 1.04, 1.03), cheveux);
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 14, 10), 0, o - 0.012, 0.035, 0, 0, 0, 0.96, 0.95, 0.86), cheveux);
   },
+  ras(T, o, cheveux) {               // cheveux très courts, collés au crâne (le tricheur de la taverne)
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 20, 12, 0, PI * 2, 0, PI * 0.56), 0, o + 0.01, 0.004, 0.72, 0, 0, 0.935, 1.15, 1.1), cheveux);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.095, 14, 10), 0, o - 0.016, 0.03, 0, 0, 0, 0.93, 0.98, 0.9), cheveux);
+  },
   tonsure(T, o, cheveux) {           // couronne de cheveux du moine, le sommet rasé
     T.ajouter('tissu', place(new THREE.TorusGeometry(0.088, 0.026, 8, 22), 0, o + 0.035, 0.006, PI / 2 + 0.12, 0, 0, 1, 1.05, 1), cheveux);
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 14, 10), 0, o - 0.03, 0.04, 0, 0, 0, 0.95, 0.85, 0.8), cheveux);
@@ -70,7 +74,7 @@ const COIFFES_PLUS = {
 // ─────────────────────────────────────────────────────────────
 //  Personnage articulé
 //  options : vetement, mat ('tissu' | 'haillon' | 'matelasse'), jambe, chaussure, peau, cheveux,
-//            coiffe (court, tonsure, raide, bol, hirsute, chauve, paille, coif), barbe (courte, chaume),
+//            coiffe (court, ras, tonsure, raide, bol, hirsute, chauve, paille, coif), barbe (courte, chaume),
 //            carrure, ventre, taille, robe (habit long jusqu'aux chevilles), longueur (bas de la tunique),
 //            col (couleur d'un col de fourrure), manteau (couleur d'une cape), ceinture, tablier (cuir), manche, phase
 // ─────────────────────────────────────────────────────────────

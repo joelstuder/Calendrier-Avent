@@ -18,6 +18,7 @@ import { acteur, cap, angleVers, lisse, GROS, MAIGRE } from './courScenes.js';
 import { creerContour } from './contour.js';
 import { creerFlocons } from './neige.js';
 import { creerFlamme } from '../elements.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const PI = Math.PI;
 const son = (n) => `medias/taverne-${n}.mp3`;
@@ -113,6 +114,22 @@ export function creerPerso(add, { humeur = -0.45, figurant = null, ...options },
   };
   for (const n of gestes) { p.g[n] = 1; p.gk[n] = 1; }
   return p;
+}
+
+// Grosses moustaches en guidon de vélo, posées sur la tête d'après la bouche b (perles de poil le long d'une courbe,
+// épaisses au milieu, fines et relevées aux pointes) ; un seul objet
+function bacchantes(b, couleur) {
+  const geos = [];
+  for (const s of [-1, 1]) {
+    const c = new THREE.CatmullRomCurve3([[0, 0.016, -0.016], [0.026, 0.011, -0.012], [0.052, -0.003, 0.006], [0.074, -0.006, 0.02], [0.09, 0.008, 0.03], [0.094, 0.027, 0.033], [0.084, 0.04, 0.03]]
+      .map(([x, y, z]) => new THREE.Vector3(b.x + s * x, b.y + y, b.z + z)));
+    for (let k = 0; k <= 48; k++) {
+      const u = k / 48, p = c.getPoint(u), r = 0.021 - 0.0155 * u;
+      const g = new THREE.SphereGeometry(r, 10, 7); g.scale(1.2, 0.85, 0.9); g.translate(p.x, p.y, p.z); geos.push(g);
+    }
+  }
+  const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color: couleur, roughness: 1 }));
+  m.castShadow = true; return m;
 }
 
 export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, lumCuisine }) {
@@ -317,14 +334,16 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   const SIEGE_PB = { x: TF.x + 1.12, z: TF.z + 0.05 }, SIEGE_TB = { x: TF.x + 0.68, z: TF.z - 0.78 };   // Perceval au bout de la table, le tavernier à côté du tricheur
   const MELANGE = { echanges: 7, duree: 0.24 };                  // 7 échanges de 0,24 s : vite, dès la première manche
   // Instants dans les sons (s), calés sur leur début réel
-  const T22 = { celle: { bras: 0.5, bouche: [0.92, 1.27], coupe: 1.3, fin: 1.95 }, taupe: { bouche: [0.95, 2.02], epaules: 1.4, fin: 2.12 }, autre: { coup: 0.75, planter: 0.88, bouche: [2.18, 4.14], part: 4.35 } };
+  const T22 = { celle: { bras: 0.5, bouche: [0.92, 1.27], coupe: 1.3, fin: 1.95 }, taupe: { bouche: [0.95, 2.02], epaules: 1.4, fin: 2.12, apres: [0.6, 0.9] }, autre: { coup: 0.75, planter: 0.88, bouche: [2.18, 4.14], part: 4.35 } };
   let tricheur = null, jeu22 = null, cJeu22 = null, cPerceval = null;
   const CP = [];                                // coupes : { m, i (place), x, z, y, yc }
   let etat22 = 'attente', echecs = 0, boule = null, vraie = null, dague = null, dagueMain = null, vibre = -9;
   let tavernierLa = false, percevalLa = false, clignote = false;
   if (jour === 22 && !faites.has(22)) {
-    tricheur = perso({ vetement: 0x2e3a34, jambe: 0x241e1a, peau: 0xe0bc9c, cheveux: 0x17120e, coiffe: 'raide', barbe: 'chaume', carrure: 0.94, taille: 1.0, manteau: 0x4a2440, humeur: 0.9, manche: 0.9, longueur: 0.66, ceinture: 0x8a6a2c, phase: 0.8 },
+    tricheur = perso({ vetement: 0x2e3a34, jambe: 0x241e1a, peau: 0xe0bc9c, cheveux: 0x5c5955, coiffe: 'ras', carrure: 0.94, taille: 1.0, manteau: 0x4a2440, humeur: 0.9, manche: 0.9, longueur: 0.66, ceinture: 0x8a6a2c, phase: 0.8 },
       { x: TF.x, z: TF.z - 0.78, ry: PI, assis: 1, gestes: ['table'] });
+    // cheveux très courts grisonnants (coiffe 'ras') et grosses bacchantes grises en guidon de vélo
+    tricheur.f.tete.add(bacchantes(tricheur.f.bouche.position, 0x68655f));
     tricheur.regard = () => (Math.hypot(visiteur().x - TF.x, visiteur().z - TF.z) < 5 ? visiteur() : null);
     jeu22 = new THREE.Group(); jeu22.position.set(TF.x, 0.8, TF.z + 0.06); add(jeu22);
     const tapis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.006, 0.42), new THREE.MeshStandardMaterial({ color: 0x5a1c20, roughness: 1 })); tapis.position.y = 0.003; jeu22.add(tapis);
@@ -448,7 +467,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     const c = vraie, pc = coupeMonde(c);
     perceval.seuls('table'); perceval.ry = cap(pc.x - SIEGE_PB.x, pc.z - SIEGE_PB.z); perceval.regard = pc;
     tricheur.regard = () => perceval.a; if (tavernierLa) tavernier.regard = () => perceval.a;
-    yield voir22({ x: (pc.x + SIEGE_PB.x) / 2, z: TF.z - 0.1 }); yield 0.25;
+    voir22({ x: (pc.x + SIEGE_PB.x) / 2, z: TF.z - 0.1 });                   // la caméra tourne pendant que le son part
     // « Celle-là ! » : il montre la bonne coupe, et elle se lève sur la boulette
     let t0 = yield* caler('celle'); const a = (s) => () => T - t0 >= s;
     yield a(T22.celle.bras); perceval.montreX = 1.32; perceval.montreZ = 0.05; perceval.seuls('montrer');
@@ -461,9 +480,11 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     t0 = yield* caler('taupe');
     yield a(T22.taupe.bouche[0]); bouche(tricheur, t0, T22.taupe.bouche);
     yield a(T22.taupe.epaules); if (tavernierLa) tavernier.seuls('epaules');
-    yield a(T22.taupe.fin); if (tavernierLa) tavernier.seuls('table'); c.yc = 0; yield 0.25;
+    yield a(T22.taupe.fin); if (tavernierLa) tavernier.seuls('table'); c.yc = 0;
+    // un temps : ils se regardent encore, puis le tricheur se tourne lentement vers nous
+    yield T22.taupe.apres[0];
     // il se lève, plante sa dague dans la table : « Maintenant, on va jouer à autre chose », et s'en va
-    tricheur.regard = visiteur; voir22({ x: TF.x, z: TF.z - 0.78 }, 0.02);
+    tricheur.regard = visiteur; voir22({ x: TF.x, z: TF.z - 0.78 }, 0.02); yield T22.taupe.apres[1];
     t0 = yield* caler('autre');
     tricheur.assisCible = 0; dagueMain.visible = true; tricheur.coup = 0; tricheur.seuls('poignard'); boule.visible = false;
     yield a(T22.autre.coup); const t1 = T, dc = T22.autre.planter - T22.autre.coup;
