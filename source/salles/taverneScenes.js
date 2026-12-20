@@ -26,7 +26,7 @@ export const REPLIQUES = {
   sloubi1: { url: son('sloubi-1'), duree: 5.3 }, sloubi2: { url: son('sloubi-2'), duree: 5.4 },
   duo21: { url: son('duo-21'), duree: 29.8 }, duo22: { url: son('duo-22'), duree: 18.1 }, duo23: { url: son('duo-23'), duree: 12.9 },   // sirop, bocal à anchois, échelle
   accueil: { url: son('accueil'), duree: 2.5 },
-  poulets1: { url: son('poulets-1'), duree: 4.5 }, poulets2: { url: son('poulets-2'), duree: 3 },
+  poulets1: { url: son('poulets-1'), duree: 4.3 }, poulets2: { url: son('poulets-2'), duree: 6.9 },   // poulets-2 : nous, Karadoc et le tavernier
   bonneteau1: { url: son('bonneteau-1'), duree: 3 }, bonneteau2: { url: son('bonneteau-2'), duree: 2.5 }, bonneteau3: { url: son('bonneteau-3'), duree: 1.2 },
   chouette1: { url: son('chouette-1'), duree: 3 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2.5 }, chouette4: { url: son('chouette-4'), duree: 2 },
   champion: { url: son('champion'), duree: 27.6 }, neige: { url: son('neige'), duree: 5.5 }
@@ -77,7 +77,9 @@ export const GESTES = {
   },
   // l'autre suit le rythme de la tête et des épaules
   rythme(f, t, k) { const b = t * 2.3; f.tete.rotation.x += 0.09 * Math.abs(Math.sin(2 * PI * b)) * k; f.haut.rotation.z += 0.05 * Math.sin(PI * b) * k; },
-  non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; }
+  non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; },
+  // lever la main gauche (« pareil ! »), l'autre tient sa chope
+  main(f, t, k) { bras(f, -1, 2.65 + 0.06 * Math.sin(t * 6), 0.35, k, -0.18); mele(f.tete, 'x', -0.06, k); }
 };
 
 export function creerPerso(add, { humeur = -0.45, figurant = null, ...options }, { x, z, ry, assis = 0, gestes = [] }) {
@@ -235,23 +237,60 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     yield () => revenu; tavernier.geste('signe'); tavernier.regard = visiteur; cTavernier.montrer(true); eclairageCible = 0.4;
   }
   const poulets = [];
+  // La commande (un seul son, taverne-poulets-2.mp3, 6,9 s) : « Trois poulets ! » (la voix de Perceval, mais c'est nous qui
+  // commandons), Karadoc à côté de nous lève la main : « Ouais, pareil ! », le tavernier se retourne vers la cuisine :
+  // « Maman ! Et six poulets qui vont bien ! », puis les poulets arrivent sur le comptoir.
+  // Instants dans le son (s) : on les cale sur le début réel du son.
+  const T21 = { nous: 0.35, main: 1.25, karadoc: [1.55, 2.8], tourne: 3.0, porteVoix: 3.65, crie: [4.3, 6.35], volet: 6.5 };
+  const KAR21 = { x: -3.0, z: -0.45 };                                                   // Karadoc, accoudé au comptoir, à notre droite
   function* sceneCommande() {
     etape21 = 'servi'; bloquer(true); cTavernier.montrer(false); eclairageCible = 1; tavernier.seuls(); tavernier.geste('hanches');
-    const la = { x: -2.65, z: 0.35 };
-    yield placer({ ...la, yaw: PI / 2, pitch: -0.08 }); yield 0.5;
-    // il se tourne vers la cuisine et crie la commande
-    tavernier.ry = cap(-0.5, -1.2); tavernier.regard = { x: P.X0, z: P.PASSE_PLAT.z }; tavernier.seuls(); tavernier.geste('porteVoix');
-    yield placer({ ...la, yaw: vers(la, { x: -4.9, z: -0.75 }), pitch: -0.12 });
-    yield dire(tavernier, 'poulets2', { crie: true }); tavernier.seuls(); yield 0.35;
-    ouvrirVolet = 1; yield 0.35;
+    tavernier.regard = visiteur; moteur?.precharger?.(REPLIQUES.poulets2.url);
+    const la = { x: -2.6, z: 0.6 }, TAV = { x: DERRIERE.x, z: DERRIERE.z };
+    const vise = (pt, pitch = -0.08) => placer({ ...la, yaw: vers(la, pt), pitch });
+    // regarder entre le tavernier (k = 0) et Karadoc (k = 1)
+    const yT = vers(la, TAV), yK = vers(la, KAR21), entre = (k, pitch = -0.08) => placer({ ...la, yaw: yT + (((yK - yT + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * k, pitch });
+    const portrait = !!moteur?.portrait;
+    // si Perceval était en train de parler, il s'arrête (le son de la commande coupe le sien)
+    if (perceval.parle) { perceval.parleFin = -1; yield 0.05; }
+    // Karadoc se lève et vient s'accouder au comptoir, à côté de nous
+    const K0 = { x: SIEGE_K.x, z: SIEGE_K.z }; let kLa = false;
+    karadoc.seuls(); karadoc.regard = null;
+    karadoc.marcher([[K0.x, 2.4], [-1.75, 2.4], [-1.75, -0.2], [KAR21.x, KAR21.z]], 2.3, () => { kLa = true; karadoc.ry = cap(TAV.x - KAR21.x, TAV.z - KAR21.z); karadoc.regard = TAV; });
+    yield entre(portrait ? 0.1 : 0.42);
+    yield () => kLa; yield 0.35;
+    // le son part : on cale la suite sur son début réel
+    let d = -1; const tj = T; Promise.resolve(moteur?.jouer?.(REPLIQUES.poulets2.url)).then((x) => { d = x || 0; });
+    yield () => d >= 0 || T - tj > 4; const t0 = T, a = (s) => () => T - t0 >= s;
+    const bouche = (p, [de, jusqua], crie = false) => { p.parleFin = t0 + jusqua; p.crie = crie; };
+    // « Trois poulets ! » : c'est nous
+    yield a(T21.nous); tavernier.regard = visiteur;
+    // Karadoc lève la main : « Ouais, pareil ! »
+    yield a(T21.main); karadoc.geste('main'); tavernier.regard = () => karadoc.a; entre(portrait ? 0.7 : 0.58);
+    yield a(T21.karadoc[0]); bouche(karadoc, T21.karadoc);
+    // pile à ce moment-là, le tavernier se retourne vers la cuisine…
+    yield a(T21.tourne); karadoc.geste('main', false); karadoc.regard = TAV; tavernier.seuls();
+    tavernier.ry = cap(-0.5, -1.2); tavernier.regard = { x: P.X0, z: P.PASSE_PLAT.z }; vise({ x: -4.9, z: -0.75 }, -0.12);
+    yield a(T21.porteVoix); tavernier.geste('porteVoix');
+    // …et crie : « Maman ! Et six poulets qui vont bien ! »
+    yield a(T21.crie[0]); bouche(tavernier, T21.crie, true);
+    yield a(T21.crie[1]); tavernier.seuls(); karadoc.regard = { x: P.X0, z: P.PASSE_PLAT.z };
+    yield a(T21.volet); ouvrirVolet = 1; yield 0.35;
     for (let k = 0; k < 6; k++) {
-      const g = O.creerPoulet(); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); add(g); const t0 = T;
-      poulets.push({ g, t0, de: new THREE.Vector3(P.X0 + 0.3, P.PASSE_PLAT.y - 0.33, P.PASSE_PLAT.z + (k % 2 ? 0.16 : -0.16)), a: new THREE.Vector3(-3.68, C.h + 0.02, 0.6 - k * 0.385), ry: k * 1.1 }); g.position.copy(poulets[k].de);
+      const g = O.creerPoulet(); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); add(g); const t1 = T;
+      poulets.push({ g, t0: t1, de: new THREE.Vector3(P.X0 + 0.3, P.PASSE_PLAT.y - 0.33, P.PASSE_PLAT.z + (k % 2 ? 0.16 : -0.16)), a: new THREE.Vector3(-3.68, C.h + 0.02, 1.75 - k * 0.385), ry: k * 1.1 }); g.position.copy(poulets[k].de);
+      if (k === 1) vise({ x: -3.9, z: 0.55 }, -0.24);
       yield 0.42;
     }
+    karadoc.regard = { x: -3.68, z: 0.8 };
     yield 0.9; ouvrirVolet = 0; tavernier.ry = cap(1, 0); tavernier.regard = visiteur; tavernier.geste('hanches'); yield 0.5;
     bloquer(false); finir(21, 'Six poulets qui vont bien ! La case 21 peut s\'ouvrir.');
-    yield 2.5; tavernier.seuls(); tavernier.regard = null; tavernier.geste('essuyer');
+    // Karadoc regarde encore un peu les poulets, puis retourne s'asseoir
+    yield 1.2; karadoc.regard = null;
+    karadoc.marcher([[-1.75, -0.2], [-1.75, 2.4], [K0.x, 2.4], [K0.x, K0.z]], 1.8, () => {
+      karadoc.ry = 0; karadoc.assisCible = 1; karadoc.seuls('table', 'boire'); karadoc.regard = () => (perceval.parle ? perceval.a : null);
+    });
+    yield 1.3; tavernier.seuls(); tavernier.regard = null; tavernier.geste('essuyer');
   }
   let ouvrirVolet = 0, kVolet = 0;
   anim.push(() => {
