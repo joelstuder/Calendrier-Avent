@@ -180,7 +180,7 @@ export function construireTaverne({ res, moteur }) {
     // ce qu'il y a sur les tables
     O.chope(G, M, D.x - 0.6, 0.8, D.z - 0.12); O.gobelet(G, M, D.x + 0.5, 0.8, D.z - 0.2); O.cruche(G, M, D.x + 0.02, 0.8, D.z + 0.1); O.planche(G, M, D.x + 0.75, 0.8, D.z + 0.1); O.pain(G, M, D.x + 0.08, 0.8, D.z + 0.3, 0.4); bougie(D.x + 0.28, 0.8, D.z + 0.02, 0.13, 0.26); G.ajouter(MATERIAUX.FER, new THREE.CylinderGeometry(0.05, 0.06, 0.02, 10), D.x + 0.28, 0.805, D.z + 0.02);
     O.gobelet(G, M, TC.x, 0.8, TC.z - 0.2); O.chope(G, M, TC.x + 0.35, 0.8, TC.z + 0.1); bougie(TC.x - 0.2, 0.8, TC.z + 0.12, 0.12, 0.24);
-    bougie(J.x + 0.45, 0.8, J.z - 0.45, 0.13, 0.26); bougie(TF.x - 0.68, 0.8, TF.z - 0.2, 0.15, 0.26); bougie(TF.x + 0.62, 0.8, TF.z - 0.34, 0.1, 0.24);
+    bougie(J.x + 0.45, 0.8, J.z - 0.45, 0.13, 0.26); bougie(TF.x - 0.68, 0.8, TF.z - 0.2, 0.15, 0.26); if (jour === 22) bougie(TF.x + 0.36, 0.8, TF.z - 0.4, 0.1, 0.24); else bougie(TF.x + 0.62, 0.8, TF.z - 0.34, 0.1, 0.24);   // le 22, le tavernier s'assoit là : la bougie se pousse entre lui et le tricheur
   }
 
   // ── Les artichauts (jeu du pélican) : quelques-uns le 20, un tas énorme le 23. Personne n'explique. ──

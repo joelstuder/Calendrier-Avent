@@ -4,7 +4,7 @@
 // sur le banc côté porte.
 //  20 : il chante (« Sloubi 1, Sloubi 2… ») ; quand on repasse après l'épisode, il n'a pas fini. Case libre.
 //  21 : les poulets — la case ne s'ouvre pas, le tavernier vient nous dire de consommer ; il faut aller commander.
-//  22 : le bonneteau — un tricheur bloque la case ; on perd toujours… sauf si l'on touche Perceval, qui montre la bonne coupe.
+//  22 : le bonneteau — un tricheur bloque la case ; trois manches perdues, puis Perceval vient s'asseoir… et montre la bonne coupe.
 //  23 : le cul de chouette — on lance les dés trois fois, puis il faut le dire.
 //  24 : fermé, tabourets sur les tables ; quand on veut sortir, le tavernier rentre couvert de neige.
 // Chaque scène vaut pour son jour ; une fois faite, la case reste libre jusqu'au rechargement de la page.
@@ -27,7 +27,7 @@ export const REPLIQUES = {
   duo21: { url: son('duo-21'), duree: 29.8 }, duo22: { url: son('duo-22'), duree: 18.1 }, duo23: { url: son('duo-23'), duree: 12.9 },   // sirop, bocal à anchois, échelle
   accueil: { url: son('accueil'), duree: 2.5 },
   poulets1: { url: son('poulets-1'), duree: 4.3 }, poulets2: { url: son('poulets-2'), duree: 6.9 },   // poulets-2 : nous, Karadoc et le tavernier
-  bonneteau1: { url: son('bonneteau-1'), duree: 3 }, bonneteau2: { url: son('bonneteau-2'), duree: 2.5 }, bonneteau3: { url: son('bonneteau-3'), duree: 1.2 },
+  celle: { url: son('bonneteau-celle'), duree: 1.84 }, taupe: { url: son('bonneteau-taupe'), duree: 2.12 }, autre: { url: son('bonneteau-autre'), duree: 4.7 },   // 22 : fin du bonneteau
   chouette1: { url: son('chouette-1'), duree: 3 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2.5 }, chouette4: { url: son('chouette-4'), duree: 2 },
   champion: { url: son('champion'), duree: 27.6 }, neige: { url: son('neige'), duree: 5.5 }
 };
@@ -78,6 +78,8 @@ export const GESTES = {
   // l'autre suit le rythme de la tête et des épaules
   rythme(f, t, k) { const b = t * 2.3; f.tete.rotation.x += 0.09 * Math.abs(Math.sin(2 * PI * b)) * k; f.haut.rotation.z += 0.05 * Math.sin(PI * b) * k; },
   non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; },
+  // hausser les épaules, mains ouvertes (le tavernier, pris la main dans le sac)
+  epaules(f, t, k) { for (const s of [-1, 1]) bras(f, s, 0.4, 1.5, k, s * 0.55); f.haut.position.y += 0.025 * k; mele(f.tete, 'z', 0.14, k); mele(f.tete, 'x', 0.1, k); },
   // lever la main gauche (« pareil ! »), l'autre tient sa chope
   main(f, t, k) { bras(f, -1, 2.65 + 0.06 * Math.sin(t * 6), 0.35, k, -0.18); mele(f.tete, 'x', -0.06, k); }
 };
@@ -304,10 +306,22 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   });
 
   // ════ 22 — Le bonneteau ════
+  // On touche la case : elle ne s'ouvre pas, le tricheur nous fait signe de jouer et l'on s'assoit. Les coupes se mélangent
+  // vite, pareil à chaque manche. Si l'on a suivi la bonne coupe, il triche : la boulette est sous une autre.
+  // Pendant la 3e manche, le tavernier (son complice) vient s'asseoir à côté de lui ; après la 3e, Perceval vient s'asseoir
+  // au bout de la table, à côté du tavernier. 4e manche : Perceval ne fait rien (mais on peut le toucher) ; 5e : il lève un
+  // doigt ; dès la 6e : il clignote (contour doré), la lumière baisse. Touché : « Celle-là ! » (la bonne coupe, la boulette
+  // dessous), puis le tricheur se tourne vers le tavernier : « L'œil de taupe », se lève, plante sa dague dans la table :
+  // « Maintenant, on va jouer à autre chose », et s'en va.
   const TF = P.TABLE_FOND, SIEGE22 = { x: TF.x - 0.3, z: TF.z + 1.22 };
+  const SIEGE_PB = { x: TF.x + 1.12, z: TF.z + 0.05 }, SIEGE_TB = { x: TF.x + 0.68, z: TF.z - 0.78 };   // Perceval au bout de la table, le tavernier à côté du tricheur
+  const MELANGE = { echanges: 7, duree: 0.24 };                  // 7 échanges de 0,24 s : vite, dès la première manche
+  // Instants dans les sons (s), calés sur leur début réel
+  const T22 = { celle: { bras: 0.5, bouche: [0.92, 1.27], coupe: 1.3, fin: 1.95 }, taupe: { bouche: [0.95, 2.02], epaules: 1.4, fin: 2.12 }, autre: { coup: 0.75, planter: 0.88, bouche: [2.18, 4.14], part: 4.35 } };
   let tricheur = null, jeu22 = null, cJeu22 = null, cPerceval = null;
-  const CP = [];                                // coupes : { m, i (place), y, yc }
-  let etat22 = 'attente', echecs = 0, boule = null, choisie = -1, rang = 1, dague = null, dagueMain = null, vibre = -9;
+  const CP = [];                                // coupes : { m, i (place), x, z, y, yc }
+  let etat22 = 'attente', echecs = 0, boule = null, vraie = null, dague = null, dagueMain = null, vibre = -9;
+  let tavernierLa = false, percevalLa = false, clignote = false;
   if (jour === 22 && !faites.has(22)) {
     tricheur = perso({ vetement: 0x2e3a34, jambe: 0x241e1a, peau: 0xe0bc9c, cheveux: 0x17120e, coiffe: 'raide', barbe: 'chaume', carrure: 0.94, taille: 1.0, manteau: 0x4a2440, humeur: 0.9, manche: 0.9, longueur: 0.66, ceinture: 0x8a6a2c, phase: 0.8 },
       { x: TF.x, z: TF.z - 0.78, ry: PI, assis: 1, gestes: ['table'] });
@@ -322,39 +336,51 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     touchable(tricheur.f.groupe, () => toucherJeu22(null));
     touchable(perceval.f.groupe, () => toucherPerceval());
     dague = O.creerDague(); dague.visible = false; add(dague); dagueMain = O.creerDague(); dagueMain.visible = false; dagueMain.position.set(0, -0.28, -0.02); tricheur.f.bras[1].main.add(dagueMain);
+    // un tabouret de plus, à côté du tricheur, pour le tavernier
+    const F = new Fusion(), gT = new THREE.Group(); O.tabouret(F, M, SIEGE_TB.x, 0, SIEGE_TB.z, 31); F.vers(gT); gT.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); add(gT);
     anim.push(() => {
       for (const c of CP) { c.y += (c.yc - c.y) * Math.min(1, DT * 9); c.m.position.set(c.x, 0.006 + c.y, c.z); c.m.rotation.x = -c.y * 2.2; }
       if (dague.visible) { const e = T - vibre; dague.rotation.set(0.1 + (e < 1.4 ? 0.12 * Math.sin(e * 55) * Math.exp(-e * 3.5) : 0), 0.4, 0.14); }
+      if (clignote) cPerceval.montrer(Math.sin(T * 5.5) > -0.25);           // il clignote
     });
   }
   const surSiege = () => { const v = visiteur(); return Math.hypot(v.x - SIEGE22.x, v.z - SIEGE22.z) < 0.7; };
-  const asseoir22 = () => placer({ ...SIEGE22, yaw: moteur?.portrait ? vers(SIEGE22, { x: TF.x, z: TF.z }) : -0.3, pitch: -0.24 }, 1.36);
+  const coupeMonde = (c) => ({ x: TF.x + c.x, z: TF.z + 0.06 });
+  // assis à la table : on voit le tricheur et les coupes ; quand Perceval est là, un peu plus à droite pour le voir aussi
+  const yaw22 = () => (moteur?.portrait ? vers(SIEGE22, { x: TF.x + (percevalLa ? 0.25 : 0), z: TF.z }) : (percevalLa ? -0.42 : -0.3));
+  const asseoir22 = (yaw = yaw22(), pitch = -0.24) => placer({ ...SIEGE22, yaw, pitch }, 1.36);
+  const voir22 = (pt, pitch = -0.22) => asseoir22(vers(SIEGE22, pt), pitch);
+  // jouer un son et caler la suite sur son début réel (renvoie l'instant T où il a commencé)
+  function* caler(cle) { let d = -1; const tj = T; Promise.resolve(moteur?.jouer?.(REPLIQUES[cle].url)).then((x) => { d = x || 0; }); yield () => d >= 0 || T - tj > 3; return T; }
+  const bouche = (p, t0, [de, jusqua], crie = false) => { p.crie = crie; p.parleFin = t0 + jusqua; };
+
   function inviterAuJeu() {
     if (etat22 === 'attente') lancer((function* () {
-      bloquer(true); const la = { x: TF.x, z: TF.z + 1.25 };
-      yield placer({ ...la, yaw: 0, pitch: 0.02 }); secoue.j = 22; secoue.t = T; yield 0.4;
-      // il ne bouge pas : il nous fait signe de jouer
-      tricheur.geste('table', false); tricheur.geste('inviter'); yield placer({ ...la, yaw: 0, pitch: -0.3 });
-      yield dire(tricheur, 'bonneteau1'); etat22 = 'invite'; cJeu22.montrer(true); bloquer(false);
-      message('Il bloque la case. Touchez les coupes pour jouer.');
+      etat22 = 'invite'; bloquer(true); const la = { x: TF.x, z: TF.z + 1.25 };
+      for (const k of ['celle', 'taupe', 'autre']) moteur?.precharger?.(REPLIQUES[k].url);
+      yield placer({ ...la, yaw: 0, pitch: 0.02 }); secoue.j = 22; secoue.t = T; yield 0.5;    // la case ne veut pas s'ouvrir
+      // il ne bouge pas de devant la case : il nous fait signe de nous asseoir et de jouer
+      tricheur.regard = visiteur; tricheur.seuls('inviter'); yield placer({ ...la, yaw: 0, pitch: -0.3 }); yield 1.2;
+      message('Il bloque la case. Trouvez la boulette !');
+      tricheur.seuls('table'); yield asseoir22(); yield 0.3;
+      yield* manche22();
     })());
-    else if (etat22 === 'invite') message('Il bloque la case. Touchez les coupes pour jouer.');
-    else if (!surSiege()) asseoir22();
+    else if (etat22 === 'choisir') { if (!surSiege()) asseoir22(); else message('Où est la boulette ? Touchez une coupe.'); }
   }
   function toucherJeu22(c) {
     if (principale || faites.has(22)) return;
     if (etat22 === 'attente') { if (!duoDit && aTable()) lancer(ecouterPuis(22)); else inviterAuJeu(); return; }
-    if (etat22 === 'invite') { lancer(partie22()); return; }
     if (etat22 !== 'choisir') return;
     if (!surSiege()) { asseoir22(); return; }
-    if (c) { choisie = c.i; lancer(reveler22(c)); }
+    if (c) lancer(reveler22(c));
   }
+  // Perceval répond dès qu'il est assis à la table (4e manche), même s'il ne fait encore rien
   function toucherPerceval() {
     if (principale || jour !== 22 || faites.has(22)) return;
-    if (etat22 === 'choisir' && echecs >= 1) lancer(percevalMontre());
+    if (etat22 === 'choisir' && percevalLa) lancer(percevalMontre());
   }
   const placeX = (i) => (i - 1) * 0.27;
-  // il mélange : des échanges deux par deux, en demi-cercle, de plus en plus vite
+  // il mélange : des échanges deux par deux, en demi-cercle, toujours à la même vitesse (vite)
   function* melanger(n, duree) {
     tricheur.seuls('melanger'); tricheur.rythme = 5 / duree;
     for (let k = 0; k < n; k++) {
@@ -365,47 +391,95 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     tricheur.seuls('table');
   }
   function* manche22() {
+    const m = echecs + 1;                                                          // numéro de la manche
+    etat22 = 'melange'; bloquer(true); if (!surSiege()) yield asseoir22();
     // il montre la boulette sous la coupe du milieu, la recouvre, mélange
-    etat22 = 'melange'; const c = CP.find((q) => q.i === 1); tricheur.seuls('montrer'); tricheur.montreX = 0.95; tricheur.montreZ = 0.12;
-    boule.position.set(0, 0.028, 0); boule.visible = true; c.yc = 0.2; yield 1.1; c.yc = 0; yield 0.45; boule.visible = false;
-    yield* melanger(5 + echecs * 2, Math.max(0.2, 0.42 - echecs * 0.07));
-    etat22 = 'choisir'; cJeu22.montrer(true);
-    message(echecs >= 2 ? 'Perceval a l\'air sûr de lui… Touchez-le !' : 'Où est la boulette ? Touchez une coupe.');
-    if (echecs >= 1) { perceval.geste('doigt'); if (echecs >= 2) { cPerceval.montrer(true); cJeu22.montrer(false); eclairageCible = 0.5; if (surSiege() && moteur?.portrait) placer({ ...SIEGE22, yaw: vers(SIEGE22, { x: TF.x + 0.95, z: TF.z }), pitch: -0.14 }, 1.36); } }
-  }
-  function* partie22() {
-    bloquer(true); cJeu22.montrer(false); tricheur.seuls('table');
-    // Perceval vient s'asseoir à côté de nous
-    perceval.seuls(); let assis = false;
-    perceval.marcher([[SIEGE_P.x, -0.5], [2.6, -2.2], [3.45, -3.55], [TF.x + 1.12, TF.z + 0.05]], 2.2, () => { assis = true; perceval.ry = cap(-1, 0); perceval.assisCible = 1; perceval.geste('table'); });
-    yield asseoir22(); yield () => assis; perceval.regard = () => ({ x: TF.x, z: TF.z }); yield 0.4;
-    yield* manche22(); bloquer(false);
+    vraie = CP.find((q) => q.i === 1); tricheur.regard = visiteur; tricheur.seuls('montrer'); tricheur.montreX = 0.95; tricheur.montreZ = 0.12;
+    boule.position.set(0, 0.028, 0); boule.visible = true; vraie.yc = 0.2; yield 1.1; vraie.yc = 0; yield 0.45; boule.visible = false;
+    tricheur.regard = { x: TF.x, z: TF.z + 0.06 };
+    yield* melanger(MELANGE.echanges, MELANGE.duree);
+    tricheur.regard = visiteur; etat22 = 'choisir'; bloquer(false);
+    if (m >= 6) {
+      // il clignote, la lumière baisse : il faut le toucher
+      clignote = true; cJeu22.montrer(false); eclairageCible = 0.5; perceval.geste('doigt'); perceval.regard = visiteur;
+      message('Perceval a l\'air sûr de lui… Touchez-le !');
+      if (moteur?.portrait) voir22({ x: (TF.x + SIEGE_PB.x) / 2 + 0.2, z: TF.z }, -0.16);
+    } else {
+      cJeu22.montrer(true); message('Où est la boulette ? Touchez une coupe.');
+      // 5e manche : il lève un doigt, et nous regarde de temps en temps
+      if (m === 5) { perceval.geste('doigt'); perceval.regard = () => (Math.sin(T * 1.3) > 0.2 ? visiteur() : coupeMonde(vraie)); }
+    }
   }
   function* reveler22(c) {
-    etat22 = 'revele'; cJeu22.montrer(false); cPerceval.montrer(false); eclairageCible = 1; perceval.geste('doigt', false);
+    etat22 = 'revele'; bloquer(true); cJeu22.montrer(false); clignote = false; cPerceval.montrer(false); eclairageCible = 1;
+    if (percevalLa) { perceval.geste('doigt', false); perceval.regard = coupeMonde(c); }
     if (moteur?.portrait) asseoir22();
     c.yc = 0.2; yield 1.0;                                                         // vide, évidemment
-    const autre = CP.find((q) => q.i !== c.i); boule.position.set(autre.x, 0.028, 0); boule.visible = true; autre.yc = 0.2; tricheur.seuls('rire'); perceval.geste('non'); yield 1.5;
-    perceval.geste('non', false); c.yc = autre.yc = 0; yield 0.4; boule.visible = false; echecs++;
-    // la coupe du milieu pour recommencer
+    // si l'on a suivi la bonne coupe, il triche : la boulette est sous une autre
+    const autres = CP.filter((q) => q !== c), sous = c === vraie ? autres[Math.floor(Math.random() * 2)] : vraie;
+    boule.position.set(sous.x, 0.028, 0); boule.visible = true; sous.yc = 0.2; tricheur.seuls('rire');
+    if (percevalLa) perceval.geste('non'); if (tavernierLa) tavernier.seuls('rire');
+    yield 1.5;
+    if (percevalLa) perceval.geste('non', false); if (tavernierLa) tavernier.seuls('table');
+    c.yc = sous.yc = 0; yield 0.4; boule.visible = false; echecs++;
+    if (echecs === 2) venirTavernier();                                            // il arrive pendant la 3e manche
+    if (echecs === 3) yield* venirPerceval();
     yield* manche22();
   }
+  // le tavernier quitte son comptoir et vient s'asseoir à côté du tricheur (en fond : la partie continue)
+  function venirTavernier() {
+    lancer((function* () {
+      cTavernier.montrer(false); tavernier.seuls(); tavernier.regard = null; tavernier.parleFin = -1; let la = false;
+      const pts = tavernier.a.x < -3.4 ? [[-4.72, -2.9]] : [];
+      tavernier.marcher([...pts, [-2.2, -3.25], [0.4, -3.35], [2.7, -3.45], [3.85, -3.75], [3.85, SIEGE_TB.z], [SIEGE_TB.x, SIEGE_TB.z]], 2.5, () => { la = true; });
+      yield () => la; tavernier.ry = PI; tavernier.assisCible = 1; tavernier.geste('table'); tavernier.regard = { x: TF.x, z: TF.z + 0.06 }; tavernierLa = true;
+    })(), true);
+  }
+  // après la 3e manche : Perceval vient s'asseoir au bout de la table, à côté du tavernier
+  function* venirPerceval() {
+    perceval.seuls(); perceval.regard = null; perceval.parleFin = -1; let assis = false;
+    perceval.marcher([[SIEGE_P.x, -0.5], [2.6, -2.2], [3.45, -3.55], [SIEGE_PB.x, SIEGE_PB.z]], 2.2, () => { assis = true; perceval.ry = cap(-1, 0); perceval.assisCible = 1; perceval.geste('table'); });
+    yield voir22({ x: 3.3, z: -3.6 }, -0.12);                                      // on le regarde arriver
+    yield () => assis; percevalLa = true; perceval.regard = () => coupeMonde(vraie || CP[1]);
+    yield 0.3; yield asseoir22(); yield 0.3;
+  }
   function* percevalMontre() {
-    etat22 = 'fin'; bloquer(true); cPerceval.montrer(false); cJeu22.montrer(false); eclairageCible = 1; perceval.seuls('montrer');
-    const c = CP.find((q) => q.i === 2) || CP[0]; perceval.montreX = 1.02; perceval.montreZ = 0.05;
-    yield asseoir22(); yield 0.9;
-    boule.position.set(c.x, 0.028, 0); boule.visible = true; c.yc = 0.22; yield 0.9;
-    tricheur.seuls('table'); tricheur.regard = () => perceval.a; yield dire(tricheur, 'bonneteau2'); yield 0.2;
-    // il se lève, plante sa dague dans la table, et s'en va
-    tricheur.assisCible = 0; perceval.seuls('table'); dagueMain.visible = true; tricheur.coup = 0; tricheur.seuls('poignard'); yield 0.7;
-    const t0 = T; yield () => { tricheur.coup = Math.min(1, (T - t0) / 0.13); return tricheur.coup >= 1; };
-    dagueMain.visible = false; dague.visible = true; dague.position.set(TF.x - 0.06, 0.765, TF.z - 0.24); vibre = T; dire(tricheur, 'bonneteau3', { crie: true }); yield 1.1;
-    tricheur.seuls(); tricheur.regard = null;
+    etat22 = 'fin'; bloquer(true); clignote = false; cPerceval.montrer(false); cJeu22.montrer(false); eclairageCible = 1;
+    const c = vraie, pc = coupeMonde(c);
+    perceval.seuls('table'); perceval.ry = cap(pc.x - SIEGE_PB.x, pc.z - SIEGE_PB.z); perceval.regard = pc;
+    tricheur.regard = () => perceval.a; if (tavernierLa) tavernier.regard = () => perceval.a;
+    yield voir22({ x: (pc.x + SIEGE_PB.x) / 2, z: TF.z - 0.1 }); yield 0.25;
+    // « Celle-là ! » : il montre la bonne coupe, et elle se lève sur la boulette
+    let t0 = yield* caler('celle'); const a = (s) => () => T - t0 >= s;
+    yield a(T22.celle.bras); perceval.montreX = 1.32; perceval.montreZ = 0.05; perceval.seuls('montrer');
+    yield a(T22.celle.bouche[0]); bouche(perceval, t0, T22.celle.bouche);
+    yield a(T22.celle.coupe); boule.position.set(c.x, 0.028, 0); boule.visible = true; c.yc = 0.22; tricheur.regard = pc; if (tavernierLa) tavernier.regard = pc;
+    yield a(T22.celle.fin);
+    // le tricheur se tourne vers le tavernier : « L'œil de taupe »
+    perceval.seuls('table'); tricheur.regard = () => tavernier.a; tavernier.regard = () => tricheur.a;
+    voir22({ x: (TF.x + SIEGE_TB.x) / 2, z: TF.z - 0.7 }, -0.12); yield 0.35;
+    t0 = yield* caler('taupe');
+    yield a(T22.taupe.bouche[0]); bouche(tricheur, t0, T22.taupe.bouche);
+    yield a(T22.taupe.epaules); if (tavernierLa) tavernier.seuls('epaules');
+    yield a(T22.taupe.fin); if (tavernierLa) tavernier.seuls('table'); c.yc = 0; yield 0.25;
+    // il se lève, plante sa dague dans la table : « Maintenant, on va jouer à autre chose », et s'en va
+    tricheur.regard = visiteur; voir22({ x: TF.x, z: TF.z - 0.78 }, 0.02);
+    t0 = yield* caler('autre');
+    tricheur.assisCible = 0; dagueMain.visible = true; tricheur.coup = 0; tricheur.seuls('poignard'); boule.visible = false;
+    yield a(T22.autre.coup); const t1 = T, dc = T22.autre.planter - T22.autre.coup;
+    yield () => { tricheur.coup = Math.min(1, (T - t1) / dc); return tricheur.coup >= 1; };
+    dagueMain.visible = false; dague.visible = true; dague.position.set(TF.x - 0.06, 0.765, TF.z - 0.24); vibre = T;
+    perceval.regard = { x: TF.x - 0.06, z: TF.z - 0.24 }; if (tavernierLa) tavernier.regard = perceval.regard;
+    yield a(T22.autre.bouche[0]); tricheur.seuls(); bouche(tricheur, t0, T22.autre.bouche);
+    yield a(T22.autre.part); tricheur.regard = null;
     let parti = false; tricheur.marcher([[TF.x - 1.2, TF.z - 0.75], [0.6, -3.3], [-2.15, -1.2], [-2.15, 3.1], [0.2, 3.5], [P.PORTE.x, 6.0]], 2.1, () => { parti = true; });
+    perceval.regard = () => tricheur.a; if (tavernierLa) tavernier.regard = () => tricheur.a;
     yield 1.2; bloquer(false); moteur?.hauteur?.(); finir(22, 'La case 22 est libre !');
+    // le tavernier retourne à son comptoir (par l'autre côté de la table), Perceval à sa table
+    yield 0.8; if (tavernierLa) { tavernier.regard = null; tavernier.marcher([[TF.x - 1.2, TF.z - 0.75], [0.6, -3.3], [-2.2, -3.25], [-4.72, -2.9], [DERRIERE.x, DERRIERE.z]], 1.8, () => { tavernier.ry = cap(1, 0); tavernier.geste('essuyer'); tavernierLa = false; }); }
+    yield 0.7; perceval.regard = null; percevalLa = false;
+    if (!perceval.marche) perceval.marcher([[3.45, -3.55], [2.6, -2.2], [SIEGE_P.x, -0.5], [SIEGE_P.x, SIEGE_P.z]], 1.7, () => { perceval.ry = PI; perceval.assisCible = 1; perceval.seuls('table'); perceval.regard = () => (karadoc.parle ? karadoc.a : null); });
     yield () => tricheur.a.z > 2.6; self.porte.cible = 1; yield () => parti; tricheur.f.groupe.visible = false; self.porte.cible = 0;
-    perceval.regard = null;
-    yield 1; if (!perceval.marche) perceval.marcher([[3.45, -3.55], [2.6, -2.2], [SIEGE_P.x, -0.5], [SIEGE_P.x, SIEGE_P.z]], 1.7, () => { perceval.ry = PI; perceval.assisCible = 1; perceval.geste('table'); });
   }
 
   // ════ 23 — Le cul de chouette ════
