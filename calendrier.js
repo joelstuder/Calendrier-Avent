@@ -139,8 +139,8 @@ window.CALENDRIER = {
       repliques: [
         { texte: "Ah ben voilà une bonne chose ! Faisons une liste des cons.", personnage: "Père Blaise", gif: "medias/21.gif", mp3: "medias/21.mp3", mp4: "medias/21.mp4" }
       ] },
-    { jour: 22, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 22, episode: "Livre I — Le Pain", youtube: "https://www.youtube.com/watch?v=cG6nyUZeDQI", debut: 0, fin: 0,
+      repliques: [ { texte: "C'est de la merde.", personnage: "Karadoc", gif: "medias/22.gif", mp3: "medias/22.mp3", mp4: "medias/22.mp4" } ] },
     { jour: 23, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
     { jour: 24, episode: "", youtube: "", debut: 0, fin: 0,
