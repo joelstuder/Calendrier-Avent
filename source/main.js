@@ -704,6 +704,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!ptr || e.pointerId !== ptr.id) return;
   const tap = ptr.bouge <= 8 && performance.now() - ptr.t < 500;
   ptr = null;
+  if (tap) initAudio();          // le son se débloque avant le toucher : une réplique lancée par ce toucher est entendue
   if (tap && salle) toucher(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointercancel', () => { ptr = null; });
@@ -1080,6 +1081,7 @@ const moteur = {
   // jouer un son (respecte « Son activé » ; ne joue rien tant que le son n'est pas débloqué par un toucher)
   // renvoie (promesse) la durée du son en secondes, 0 s'il n'y en a pas
   jouer: (url) => jouer(url),
+  sonDebloque: () => !!audioCtx,     // le premier toucher a eu lieu (le son peut partir)
   precharger: (url) => { if (audioCtx) tampon(url).catch(() => {}); },   // charge un son à l'avance (pour qu'il parte à l'heure)
   // passer une porte donnée de la salle (avec sa cinématique)
   passerPorte: (p) => passerLaPorte(p),

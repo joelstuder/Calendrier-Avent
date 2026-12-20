@@ -207,7 +207,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   anim.push(() => { const c = cases[secoue.j], e = T - secoue.t; if (c) for (const v of c.volets) v.position.z = 0.06 + (e < 0.5 ? 0.012 * Math.sin(e * 70) * (1 - e / 0.5) : 0); });
   function epreuve(j) {
     if (faites.has(j) || j < 21) return false;
-    if (j === 21) { if (etape21 === 'commander') message('Il faut d\'abord commander quelque chose au comptoir.'); else lancer(scenePatronne()); }
+    if (j === 21) { if (etape21 === 'commander') { secoue.j = 21; secoue.t = T; } else lancer(scenePatronne()); }   // à nous de deviner qu'il faut commander
     if (j === 22) inviterAuJeu();
     if (j === 23) { if (partie23) reprendreDes(); else lancer(sceneChouette()); }
     return true;
@@ -232,10 +232,15 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     yield () => la2; tavernier.ry = cap(la.x - ici.x, la.z - ici.z); tavernier.regard = visiteur; tavernier.geste('expliquer'); yield 0.3;
     yield dire(tavernier, 'poulets1'); tavernier.seuls(); tavernier.regard = null; yield 0.2;
     let revenu = false; tavernier.marcher([[-4.72, -2.85], [DERRIERE.x, DERRIERE.z]], 2.2, () => { revenu = true; tavernier.ry = cap(1, 0); });
-    etape21 = 'commander'; yield 0.8; bloquer(false);
-    message('Pour ouvrir la case, allez commander au comptoir.');
-    yield () => revenu; tavernier.geste('signe'); tavernier.regard = visiteur; cTavernier.montrer(true); eclairageCible = 0.4;
+    // pas d'indice tout de suite : la case reste fermée, à nous de comprendre qu'il faut aller commander
+    etape21 = 'commander'; yield 0.8; bloquer(false); principale = null;            // la suite se joue en fond : on peut toucher le tavernier
+    yield () => revenu || etape21 !== 'commander';
+    // indices si l'on ne trouve pas : contour doré au bout de 20 s, il fait signe au bout de 40 s
+    const t0 = T, apres = (s) => () => etape21 !== 'commander' || (T - t0 >= s && !principale && !championEnCours);
+    yield apres(INDICES21[0]); if (etape21 !== 'commander') return; cTavernier.montrer(true); eclairageCible = 0.4;
+    yield apres(INDICES21[1]); if (etape21 !== 'commander') return; tavernier.geste('signe'); tavernier.regard = visiteur;
   }
+  const INDICES21 = [20, 40];
   const poulets = [];
   // La commande (un seul son, taverne-poulets-2.mp3, 6,9 s) : « Trois poulets ! » (la voix de Perceval, mais c'est nous qui
   // commandons), Karadoc à côté de nous lève la main : « Ouais, pareil ! », le tavernier se retourne vers la cuisine :
@@ -512,7 +517,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   // toute la place derrière le comptoir répond, quand il faut commander
   if (jour === 21) zone(0.9, 1.9, 1.5, DERRIERE.x + 0.1, 1.2, DERRIERE.z, () => { if (!principale && etape21 === 'commander') lancer(sceneCommande()); });
   function* sceneAccueil() { tAccueil = T; tavernier.regard = visiteur; yield dire(tavernier, 'accueil'); tavernier.regard = null; }
-  let tAccueil = -99;
+  let tAccueil = -99, sonVu = false;
 
   // ════ 24 — Le tavernier rentre, couvert de neige ════
   let sortie = jour !== 24, flocons = null, neigeSur = null, kFlocons = 0;
@@ -557,7 +562,11 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
         const d = Math.hypot(v.x - D.x, v.z - (D.z - 0.4));
         if (d > 3.6 && !perceval.parle) parti = true;
         const neuf = jour === 20 && parti && !dites.has('sloubi2') && T - tDuo > 8;     // le 20, on repasse : la suite du Sloubi
-        if (d < 2.75 && !perceval.parle && (!duoDit || neuf || T - tDuo > 75)) lancer(parlerDuo(), true);
+        // pas de son avant le premier toucher (le navigateur l'interdit) : on attend ce toucher pour leur réplique ;
+        // à ce moment-là, elle part si l'on est encore près d'eux (on arrive à 3 m de leur table)
+        const son = moteur?.sonDebloque ? moteur.sonDebloque() : true, premier = son && !sonVu;
+        if (son) sonVu = true;
+        if (son && !perceval.parle && (d < (duoDit ? 2.75 : 3.3) || (premier && !duoDit && d < 6)) && (!duoDit || neuf || T - tDuo > 75)) lancer(parlerDuo(), true);
       }
       // en passant devant le comptoir
       if (ouvert && !principale && !tavernier.marche && tavernier.a.x < -4.3 && !tavernier.parle && !perceval.parle && etape21 !== 'commander' && T - tAccueil > 90 && T - tDuo > 7 && v.x < -2.2 && Math.abs(v.z - DERRIERE.z) < 2) lancer(sceneAccueil(), true);
