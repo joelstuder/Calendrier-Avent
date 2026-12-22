@@ -145,13 +145,13 @@ window.CALENDRIER = {
       repliques: [ { texte: "C'est de la merde.", personnage: "Karadoc", gif: "medias/22.gif", mp3: "medias/22.mp3", mp4: "medias/22.mp4" } ] },
     { jour: 23, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
-    // la 24 : deux épisodes à la suite (la 2e partie s'enchaîne toute seule) — coller les deux liens YouTube ci-dessous
+    // la 24 : deux épisodes à la suite (le 2e s'enchaîne tout seul, la réplique vient seulement après)
     { jour: 24, episode: "La Fête de l'hiver",
       parties: [
-        { titre: "1re partie", youtube: "", debut: 0, fin: 0 },
-        { titre: "2e partie", youtube: "", debut: 0, fin: 0 }
+        { titre: "Livre I", youtube: "https://www.youtube.com/watch?v=PBeiwJNCDCs", debut: 0, fin: 0 },
+        { titre: "Livre III (épisode II)", bouton: "Passer au 2e épisode", youtube: "https://www.youtube.com/watch?v=gA4--6qWcOY", debut: 0, fin: 0 }
       ],
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+      repliques: [ { texte: "M'en fous, j'irai pas !", personnage: "Arthur", gif: "medias/24.gif", mp3: "medias/24.mp3", mp4: "medias/24.mp4" } ] },
   ],
 
   decor: [
