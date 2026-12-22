@@ -200,7 +200,7 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
   function installer() {
     dejaReunis = true;
     if (!reuni) { reuni = true; scenes.suspendre(); obstacles.splice(0, obstacles.length, ...obstacles.filter((o) => !o.scenette)); for (const p of troupe) obstacles.push({ x: p.place.x, z: p.place.z, r: 0.48 }); }
-    for (const p of troupe) { p.geste = null; poserA(p, p.place.x, p.place.z, cible.case); }
+    for (const p of troupe) { p.geste = null; p.colere = false; poserA(p, p.place.x, p.place.z, cible.case); }
     furet.groupe.visible = true; F.chemin = null; F.v = 0; F.x = -11.4; F.z = 1.15; F.ry = PI / 2; cage.visible = false; corde.visible = false; scenes.menace = null;
     chapelle.cloche.rotation.z = 0; porteChateau.cible = 0; porteG.cible = 0; porteLabo.cible = 0; joie = 0; regardTous = 'case'; lumPorte.intensity = 0;
   }
@@ -250,7 +250,7 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
     poserA(q.maigre, -12.15, -6.35, { x: -12.15, z: -5 }); poserA(q.gros, -11.9, -4.4, { x: -4, z: -9 });
     const chateau = troupe.filter((p) => p.entree === 'chateau'), rangCh = (p) => (p.cle === 'reine' ? 0 : p.cle === 'mere' ? 0.6 : p.cle.startsWith('trone') ? 1.9 + 0.5 * (p.cle === 'trone2') : p.cle.startsWith('chevalier') ? 3.0 + 0.42 * chevaliers.indexOf(p) : 7.8 + 0.5 * paysans.indexOf(p));
     const chevaliers = chateau.filter((p) => p.cle.startsWith('chevalier')), paysans = chateau.filter((p) => p.cle.startsWith('paysan'));
-    const sortir = (p) => { const s = p.place.z < P.ZD ? -1 : 1, i = p.cle.charCodeAt(p.cle.length - 1) % 2 ? 0.55 : -0.55; poserA(p, P.XF - 1.35, P.ZD + i, { x: 0, z: P.ZD + i }); envoyer(p, [{ x: P.XF + 2.6, z: P.ZD + i }, { x: Math.min(p.place.x, P.XF + 4.4), z: P.ZD + s * 1.3 }], p.cle === 'mere' || p.cle === 'reine' ? 1.35 : 1.6); };
+    const sortir = (p) => { const s = p.place.z < P.ZD ? -1 : 1, i = p.cle.charCodeAt(p.cle.length - 1) % 2 ? 0.55 : -0.55; poserA(p, P.XF - 1.35, P.ZD + i, { x: 0, z: P.ZD + i }); p.colere = !!p.f.fourche; envoyer(p, [{ x: P.XF + 2.6, z: P.ZD + i }, { x: Math.min(p.place.x, P.XF + 4.4), z: P.ZD + s * 1.3 }], p.cle === 'mere' || p.cle === 'reine' ? 1.35 : 1.6); };
     const depuisPorte = [{ x: 14.0, z: 2.4 }, { x: 6, z: 4.0 }, { x: -2, z: 3.4 }];
     const cheminFuret = new THREE.CatmullRomCurve3([[17.0, 1.3], [12.5, 3.2], [7.5, 3.4], [2.8, 2.4], [1.0, -0.4], [2.6, -4.6], [5.6, -7.4], [8.6, -8.8], [7.0, -10.4], [3.4, -9.0], [1.4, -7.0], [-1.6, -2.4], [-6.5, 0.4], [-11.4, 1.15]].map(([x, z]) => V(x, 0, z)), false, 'centripetal'), LF = cheminFuret.getLength();
     const plans = [
@@ -279,7 +279,7 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
       { d: 6.0, debut: () => { for (const [p, z] of [[q.roi, 3.55], [q.boisfendu, 2.45]]) { poserA(p, 4.6, z, { x: -10, z }); p.a.suivre([{ x: -4.6, z }, p.place], 1.45); p.geste = p === q.roi ? 'excede' : 'argumenter'; } for (const n of ['charpentier1', 'charpentier2']) montrer(q[n], false); envoyer(q.estoc, [{ x: -9.6, z: 6.9 }], 1.6); envoyer(q.eleve, [{ x: -9.4, z: 7.2 }], 1.5); },
         cam: (k) => { const x = (q.roi.a.x + q.boisfendu.a.x) / 2; return [V(x - 3.5, 1.55 + 0.25 * k, 3.0 - 0.9 * k), V(x, 1.32, 3.0)]; } },
       // la porte du château : la reine, les chevaliers, les paysans
-      { d: 13, cam: (k) => { const u = entre(k, 0, 1); return [V(-10.4, 1.35, 2.1).lerp(V(-7.2, 3.1, 4.4), u), V(P.XF, 2.1, 2.0).lerp(V(-13.4, 1.4, 2.0), u)]; }, debut: () => { q.roi.geste = q.boisfendu.geste = null; for (const p of [q.roi, q.boisfendu]) montrer(p, false); porteChateau.cible = 1; son(S.grincement()); },
+      { d: 14.5, cam: (k) => { const u = entre(k, 0, 1); return [V(-10.4, 1.35, 2.1).lerp(V(-7.2, 3.1, 4.4), u), V(P.XF, 2.1, 2.0).lerp(V(-13.4, 1.4, 2.0), u)]; }, debut: () => { q.roi.geste = q.boisfendu.geste = null; for (const p of [q.roi, q.boisfendu]) montrer(p, false); porteChateau.cible = 1; son(S.grincement()); },
         image: (e) => { lumPorte.intensity = 15 * entre(e, 0.3, 1.8); for (const p of chateau) if (e > 1.5 + rangCh(p)) une(p.cle, () => sortir(p)); } },
       // la Grande Porte : l'aubergiste et les fêtards ; la cage tombe
       { d: 7.6, cam: (k, e) => { const u = entre(e, 2.6, 5.4); return [V(8.4, 1.75, 1.3).lerp(V(12.6, 1.25, 2.6), u), V(P.PORTE_G.x + 2, 3.0, 0.2).lerp(V(16.8, 0.9, 1.1), u)]; }, debut: () => { porteG.cible = 1; lumPorte.position.set(P.PORTE_G.x + 0.5, 2.8, 0); lumPorte.intensity = 9; son(S.grincement()); cage.visible = true; },
@@ -297,7 +297,7 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
       // tout le monde se réunit
       { d: 12.5, fov: 54, fovH: 76, recul: 1.05, debut: () => { lumPorte.position.set(P.XF + 1.2, 2.6, P.ZD); lumPorte.intensity = 15; cage.visible = false; for (const p of [q.roi, q.boisfendu]) { poserA(p, -4.4, p.place.z + 1.2, p.place); envoyer(p, [], 1.2); } for (const p of troupe) if (!p.visible) poserA(p, p.place.x, p.place.z, cible.case); porteG.cible = 0; },
         cam: (k, e) => { const u = entre(e, 0, 8.2), w = entre(e, 8.6, 12.3), A = V(-1.6, 1.7, 7.4).lerp(V(0.6, 7.6, 2.6), u), B = V(-12.0, 1.2, 2.2).lerp(V(CASE.x, 5.0, 2.0), u); return [A.lerp(V(VISITEUR.x, 1.65, VISITEUR.z), w), B.lerp(V(CASE.x, 7.7, CASE.z), w)]; },
-        image: (e) => { scenes.menace = null; if (e > 4) porteChateau.cible = 0; lumPorte.intensity *= e > 4 ? 0.985 : 1; } }
+        image: (e) => { scenes.menace = null; if (e > 1.5) for (const p of paysans) p.colere = false; if (e > 4) porteChateau.cible = 0; lumPorte.intensity *= e > 4 ? 0.985 : 1; } }
     ];
     jouerFilm(plans, () => { c.groupe.position.copy(base); c.groupe.rotation.y = rot; installer(); musique?.couper(1.6); musique = null; moteur.cinematique(null, VISITEUR); moteur.toast('Tout le monde est là. Touchez la case !', { bas: true }); });
   }
@@ -390,8 +390,16 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
         if (joie > 0 && !p.geste) { const j = joie * (0.6 + 0.4 * Math.sin(t * 0.9 + p.retard * 12)), w = Math.sin(t * (7 + p.retard * 2) + p.retard * 9); f.corps.position.y = Math.max(0, w) * 0.13 * j; if (p.retard > 0.25) for (const s of [-1, 1]) bras(f, s, 2.6 * j + 0.2 * w, 0.28, 0.25); f.bouche?.scale.set(1.1, 0.4 + 1.1 * j, 0.45); }
       }
       if (p.lanterne && !(joie > 0.5)) { bras(f, p.lanterne, 0.55 + 0.05 * Math.sin(t * 1.3 + p.retard * 5), 0.12, 0.75); }
+      // les paysans gardent leur fourche : droite à côté d'eux, brandie en sortant du château et pendant le feu d'artifice
+      if (f.fourche) {
+        p.brandit = (p.brandit || 0) + ((p.colere || joie > 0.5 ? 1 : 0) - (p.brandit || 0)) * Math.min(1, dt * 4);
+        const k = p.brandit, w = Math.sin(t * 12 + p.retard * 9) * k, e = f.bras[1].epaule.rotation, c = f.bras[1].coude.rotation;
+        bras(f, 1, 0.4 + 2.15 * k + 0.2 * w, 0.14 + 0.14 * k, 0.75 - 0.5 * k);
+        f.fourche.rotation.set(-(e.x + c.x + f.haut.rotation.x) + 0.1 * k, 0, -e.z);
+        if (p.colere) { if (!p.lanterne) bras(f, -1, 2.5 - 0.22 * w, 0.3, 0.4); f.tete.rotation.x = 0.1; f.bouche?.scale.set(1.1, 1.0 + 0.4 * Math.abs(w), 0.45); }
+      }
       if (p.geste) GESTES[p.geste]?.(f, t, p);
-      if (f.bouche && !p.geste && !(joie > 0)) f.bouche.scale.set(1, 0.25, 0.45);
+      if (f.bouche && !p.geste && !p.colere && !(joie > 0)) f.bouche.scale.set(1, 0.25, 0.45);
       a.placer();
     }
   }

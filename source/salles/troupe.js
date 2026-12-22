@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creerFigurant, epee } from './figurants.js';
+import { Lot, fourche } from './gens.js';
 import { LotChevalier, cotteDArmes, coifferChevalier } from './chevaliers.js';
 import { tablee } from './tableRonde.js';
 import { creerFlamme } from '../elements.js';
@@ -163,7 +164,7 @@ function petitFetard() {
 
 // ── La troupe entière : { cle, f, porte (par où il arrive), rang (place devant la case), tient } ──
 export function creerTroupe({ GROS, MAIGRE, ROI, ELEVE }) {
-  const L = [], P = (cle, f, entree, options = {}) => { const h = options.lanterne ? lanterne(f, options.lanterne) : null; fondre(f); L.push({ cle, f, entree, halo: h, ...options }); };
+  const L = [], P = (cle, f, entree, options = {}) => { if (options.fourche) { const g = new THREE.Group(); g.rotation.order = 'ZYX'; f.bras[1].main.add(g); const q = new Lot(); fourche(q, { bas: 0.95, ...options.fourche }); q.vers(g); f.fourche = g; } const h = options.lanterne ? lanterne(f, options.lanterne) : null; fondre(f); if (f.fourche) f.peau.boundingSphere.radius = 2.8; L.push({ cle, f, entree, halo: h, ...options }); };
   const F = creerFigurant;
   { const f = F(ROI); couronne(f); P('roi', f, 'cour'); }
   P('boisfendu', boisfendu(), 'cour');
@@ -173,11 +174,11 @@ export function creerTroupe({ GROS, MAIGRE, ROI, ELEVE }) {
   P('trone2', F({ vetement: 0x7a5a30, peau: 0xc89474, cheveux: 0x1e1610, coiffe: 'boucle', barbe: 'courte', manteau: 0x3a3a36, carrure: 1.12, manche: 1, phase: 3.9 }), 'chateau');
   for (const [k, o] of Object.entries(tablee)) if (+k) P('chevalier' + k, chevalier(o, +k * 1.7), 'chateau');           // (le siège 0 est celui du roi)
   const H = { mat: 'haillon', manche: 0.45, ceinture: 0x8c7656 };
-  P('paysan1', F({ ...H, vetement: 0x6e5638, jambe: 0x5a4a38, peau: 0xc89070, cheveux: 0x3a2416, coiffe: 'paille', barbe: 'chaume', carrure: 1.05, phase: 0.2 }), 'chateau', { lanterne: 1 });
-  P('paysan2', F({ ...H, vetement: 0x5e5c44, jambe: 0x4c4234, peau: 0xd6a484, cheveux: 0x2e2218, coiffe: 'coif', barbe: 'courte', phase: 1.4 }), 'chateau');
-  P('paysanne', F({ ...H, vetement: 0x6a5a48, robe: true, peau: 0xdcaa8c, cheveux: 0x4a2a16, coiffe: 'fichu', carrure: 0.9, taille: 0.94, phase: 2.7 }), 'chateau', { lanterne: -1 });
-  P('paysan3', F({ ...H, vetement: 0x4c5560, jambe: 0x50463a, peau: 0xd09a78, cheveux: 0x2a1c12, coiffe: 'chauve', barbe: 'chaume', carrure: 1.12, ventre: 0.25, phase: 3.6 }), 'chateau');
-  P('paysan4', F({ ...H, vetement: 0x8a7444, jambe: 0x4a3e30, peau: 0xe0b090, cheveux: 0x7a3a1a, coiffe: 'hirsute', carrure: 0.95, taille: 1.04, phase: 4.8 }), 'chateau', { lanterne: 1 });
+  P('paysan1', F({ ...H, vetement: 0x6e5638, jambe: 0x5a4a38, peau: 0xc89070, cheveux: 0x3a2416, coiffe: 'paille', barbe: 'chaume', carrure: 1.05, phase: 0.2 }), 'chateau', { lanterne: -1, fourche: { dents: 3 } });
+  P('paysan2', F({ ...H, vetement: 0x5e5c44, jambe: 0x4c4234, peau: 0xd6a484, cheveux: 0x2e2218, coiffe: 'coif', barbe: 'courte', phase: 1.4 }), 'chateau', { fourche: { dents: 2, bois: true } });
+  P('paysanne', F({ ...H, vetement: 0x6a5a48, robe: true, peau: 0xdcaa8c, cheveux: 0x4a2a16, coiffe: 'fichu', carrure: 0.9, taille: 0.94, phase: 2.7 }), 'chateau', { lanterne: -1, fourche: { dents: 2, bois: true } });
+  P('paysan3', F({ ...H, vetement: 0x4c5560, jambe: 0x50463a, peau: 0xd09a78, cheveux: 0x2a1c12, coiffe: 'chauve', barbe: 'chaume', carrure: 1.12, ventre: 0.25, phase: 3.6 }), 'chateau', { fourche: { dents: 3 } });
+  P('paysan4', F({ ...H, vetement: 0x8a7444, jambe: 0x4a3e30, peau: 0xe0b090, cheveux: 0x7a3a1a, coiffe: 'hirsute', carrure: 0.95, taille: 1.04, phase: 4.8 }), 'chateau', { lanterne: -1, fourche: { dents: 3 } });
   P('moine', F({ vetement: 0x2c2826, jambe: 0x2a2420, peau: 0xd4a888, cheveux: 0x4a3828, coiffe: 'tonsure', robe: true, carrure: 1.05, ventre: 0.15, ceinture: 0x8a7a5a, manche: 1, phase: 1.3 }), 'chapelle');
   P('sapin', enchanteurSapin(), 'labo'); P('prune', enchanteurPrune(), 'labo');
   P('gros', F(GROS), 'cour'); P('maigre', F(MAIGRE), 'cour');

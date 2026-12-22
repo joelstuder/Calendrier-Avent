@@ -470,4 +470,4 @@ export function creerArmure({ socle = 0x3a281c } = {}) {
 }
 
 // Outils de fabrication partagés avec les figurants de la cour (figurants.js)
-export { Lot, place, entre, materiaux, tete, bras, buste, COIFFES, barbe, assombrir, Y_HANCHE, Y_EPAULE, Y_COU };
+export { Lot, place, entre, materiaux, tete, bras, buste, COIFFES, barbe, fourche, assombrir, Y_HANCHE, Y_EPAULE, Y_COU };
