@@ -5,7 +5,7 @@
 //  20 : il chante (« Sloubi 1, Sloubi 2… ») ; quand on repasse après l'épisode, il n'a pas fini. Case libre.
 //  21 : les poulets — la case ne s'ouvre pas, le tavernier vient nous dire de consommer ; il faut aller commander.
 //  22 : le bonneteau — un tricheur bloque la case ; trois manches perdues, puis Perceval vient s'asseoir… et montre la bonne coupe.
-//  23 : le cul de chouette — on lance les dés trois fois, puis il faut le dire.
+//  23 : le cul de chouette — le tavernier et Karadoc s'assoient avec nous ; on lance les dés trois fois, puis il faut le dire.
 //  24 : fermé, tabourets sur les tables ; quand on veut sortir, le tavernier rentre couvert de neige.
 // Chaque scène vaut pour son jour ; une fois faite, la case reste libre jusqu'au rechargement de la page.
 // Tant que les sons (medias/taverne-*.mp3) manquent, les scènes se jouent sans eux.
@@ -30,7 +30,7 @@ export const REPLIQUES = {
   accueil: { url: son('accueil'), duree: 2.5 },
   poulets1: { url: son('poulets-1'), duree: 4.3 }, poulets2: { url: son('poulets-2'), duree: 6.9 },   // poulets-2 : nous, Karadoc et le tavernier
   celle: { url: son('bonneteau-celle'), duree: 1.84 }, taupe: { url: son('bonneteau-taupe'), duree: 2.12 }, autre: { url: son('bonneteau-autre'), duree: 4.7 },   // 22 : fin du bonneteau
-  chouette1: { url: son('chouette-1'), duree: 3 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2.5 }, chouette4: { url: son('chouette-4'), duree: 2 },
+  chouette1: { url: son('chouette-1'), duree: 6 }, chouette2: { url: son('chouette-2'), duree: 2 }, chouette3: { url: son('chouette-3'), duree: 2 },   // 23 : le tavernier propose, « Vous dites pas… ? », puis nous
   champion: { url: son('champion'), duree: 27.6 }, neige: { url: son('neige'), duree: 5.5 }
 };
 // Perceval et Karadoc à la taverne (les deux gaillards de la cour gardent leur allure)
@@ -530,7 +530,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
 
   // ════ 23 — Le cul de chouette ════
   const TJ = P.TABLE_JEU, SIEGE23 = { x: TJ.x - 1.2, z: TJ.z };
-  const DES = [], LANCERS = [[2, 5, 3], [6, 1, 6], [4, 4, 4]];
+  const DES = [], LANCERS = [[6, 1, 3], [2, 6, 3], [4, 4, 4]];   // les deux premiers ne valent rien : ni paire (chouette), ni somme (velute), ni suite
   let partie23 = false, etat23 = '', nb = 0, cDes = null, gDes = null;
   if (jour === 23) {
     gDes = new THREE.Group(); gDes.position.set(TJ.x, 0.8, TJ.z); add(gDes);
@@ -543,24 +543,27 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   }
   const asseoir23 = () => placer({ ...SIEGE23, yaw: -PI / 2, pitch: -0.3 }, 1.4);
   const surSiege23 = () => Math.hypot(visiteur().x - SIEGE23.x, visiteur().z - SIEGE23.z) < 0.7;
+  const FIXE23 = 3;                                                              // après les trois 4, il nous fixe sans rien dire (s)
+  const ALLER_K = [[SIEGE_K.x, 2.4], [-1.75, 2.4], [-1.75, -0.75], [2.7, -0.3], [TJ.x, -0.2], [TJ.x, TJ.z + 0.95]];
+  const ALLER_T = [[2.6, -3.35], [5.5, -3.3], [TJ.x + 0.95, TJ.z]];
   function* sceneChouette() {
     bloquer(true); const la = { ...SIEGE23 };
+    for (const k of ['chouette1', 'chouette2', 'chouette3']) moteur?.precharger?.(REPLIQUES[k].url);
     yield placer({ ...la, yaw: -PI / 2, pitch: 0.06 }); secoue.j = 23; secoue.t = T; yield 0.5;
     tavernier.seuls(); let la2 = false; const ici = { x: 1.55, z: -2.75 };
     tavernier.marcher([[-4.72, -2.9], [-2.2, -3.1], [ici.x, ici.z]], 3.0, () => { la2 = true; });
     yield placer({ ...la, yaw: vers(la, ici) , pitch: -0.05 }); yield () => la2;
     tavernier.ry = cap(la.x - ici.x, la.z - ici.z); tavernier.regard = visiteur; tavernier.geste('expliquer'); yield 0.25;
+    if (perceval.parle) { perceval.parleFin = -1; perceval.seuls('table'); }          // on n'a pas attendu la fin de sa théorie : le tavernier lui coupe la parole
     yield dire(tavernier, 'chouette1'); tavernier.seuls(); yield 0.15;
-    // à sa table, Karadoc est partant
-    const K = { x: karadoc.a.x, z: karadoc.a.z }; karadoc.seuls('hourra'); karadoc.regard = visiteur;
-    yield placer({ ...la, yaw: vers(la, K), pitch: -0.05 }); yield dire(karadoc, 'chouette2'); karadoc.seuls();
-    // tout le monde s'installe
+    // à sa table, Karadoc est partant (sans rien dire) ; Perceval reste assis et regarde la partie de loin
+    const K = { x: karadoc.a.x, z: karadoc.a.z }; karadoc.seuls('hourra'); karadoc.regard = visiteur; chopeK.visible = false;
+    yield placer({ ...la, yaw: vers(la, K), pitch: -0.05 }); yield 0.7; karadoc.seuls(); perceval.regard = () => TJ;
     let n = 0; const assis = (p, ry) => () => { p.ry = ry; p.assisCible = 1; p.regard = () => ({ x: TJ.x - 0.3, z: TJ.z }); p.geste('table'); n++; };
-    tavernier.marcher([[2.6, -3.35], [5.5, -3.3], [TJ.x + 0.95, TJ.z]], 2.5, assis(tavernier, cap(-1, 0)));
-    // Karadoc sort de son banc côté porte et fait le tour de la table par la gauche
-    karadoc.marcher([[K.x, 2.4], [-1.75, 2.4], [-1.75, -0.75], [2.5, -1.1], [2.75, -3.2], [TJ.x, -3.25], [TJ.x, TJ.z - 0.95]], 3.0, assis(karadoc, PI));
-    chopeK.visible = false; perceval.seuls(); perceval.marcher([[SIEGE_P.x, -0.55], [2.7, -0.25], [TJ.x, -0.2], [TJ.x, TJ.z + 0.95]], 2.1, assis(perceval, 0));
-    yield 0.7; yield asseoir23(); yield () => n === 3; yield 0.4;
+    tavernier.marcher(ALLER_T, 2.5, assis(tavernier, cap(-1, 0)));
+    // Karadoc sort de son banc côté porte, fait le tour de sa table par la gauche et s'assoit à notre droite
+    karadoc.marcher(ALLER_K, 3.0, assis(karadoc, 0));
+    yield 0.7; yield asseoir23(); yield () => n === 2; yield 0.4;
     partie23 = true; etat23 = 'lancer'; cDes.montrer(true); bloquer(false);
     message('À vous : touchez les dés pour les lancer.');
   }
@@ -580,16 +583,27 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
       for (const p of [tavernier, karadoc]) p.geste('non'); yield 1.1; for (const p of [tavernier, karadoc]) p.geste('non', false);
       etat23 = 'lancer'; cDes.montrer(true); message(nb === 1 ? 'Rien. Relancez les dés !' : 'Toujours rien. Encore une fois !'); return;
     }
-    // les trois mêmes ! Tout le monde nous regarde… il faut le dire
-    for (const p of [tavernier, karadoc, perceval]) p.regard = visiteur;
-    yield 1.2; tavernier.geste('expliquer'); yield dire(tavernier, 'chouette3'); tavernier.geste('expliquer', false);
-    etat23 = 'dire'; proposer();
+    // les trois mêmes ! Ils nous fixent, sans un mot… puis le tavernier : il faut le dire
+    bloquer(true); for (const p of [tavernier, karadoc]) p.regard = visiteur;
+    yield 0.5; yield placer({ ...SIEGE23, yaw: -PI / 2, pitch: -0.13 }, 1.4); yield FIXE23;
+    yield dire(tavernier, 'chouette2'); yield 0.15;
+    etat23 = 'dire'; bloquer(false); proposer();
   }
+  // le bouton : c'est nous qui parlons (la voix de Perceval), personne ne remue les lèvres ; ils exultent ensuite
   function* sceneGagne() {
-    etat23 = 'fini'; if (!surSiege23()) yield asseoir23();
-    perceval.geste('hourra'); dire(perceval, 'chouette4', { crie: true }); yield 0.5; karadoc.geste('hourra'); tavernier.geste('hourra');
-    yield 1.6; for (const p of [tavernier, karadoc, perceval]) { p.seuls('table'); p.regard = null; }
-    moteur?.hauteur?.(); finir(23, 'Gagné ! La case 23 peut s\'ouvrir.');
+    etat23 = 'fini'; bloquer(true); if (!surSiege23()) yield asseoir23();
+    let d = -1; const tj = T, R = REPLIQUES.chouette3;
+    Promise.resolve(moteur?.jouer?.(R.url)).then((x) => { d = x || 0; });
+    yield () => d >= 0 || T - tj > 3; yield d > 0 ? d : R.duree;
+    karadoc.geste('hourra'); yield 0.15; tavernier.geste('hourra'); yield 1.6;
+    moteur?.hauteur?.(); bloquer(false); finir(23, 'Gagné ! La case 23 peut s\'ouvrir.');
+    // chacun retourne à sa place
+    yield 0.6; for (const p of [tavernier, karadoc]) { p.seuls(); p.regard = null; }
+    tavernier.marcher([...ALLER_T.slice(0, -1).reverse(), [-2.2, -3.1], [-4.72, -2.9], [DERRIERE.x, DERRIERE.z]], 1.8, () => { tavernier.ry = cap(1, 0); tavernier.geste('essuyer'); });
+    karadoc.marcher([...ALLER_K.slice(0, -1).reverse(), [SIEGE_K.x, SIEGE_K.z]], 1.8, () => {
+      karadoc.ry = 0; karadoc.assisCible = 1; karadoc.seuls('table', 'boire'); chopeK.visible = true;
+      karadoc.regard = () => (perceval.parle ? perceval.a : null); perceval.regard = () => (karadoc.parle ? karadoc.a : null);
+    });
   }
 
   // ════ Le « champion » : la cage couverte, sur le comptoir ════
@@ -678,7 +692,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
     if (!occupe()) {
       const v = visiteur();
       // en passant devant leur table
-      if (ouvert && !principale && !championEnCours && aTable()) {
+      if (ouvert && !principale && !championEnCours && aTable() && !(partie23 && Math.hypot(karadoc.a.x - SIEGE_K.x, karadoc.a.z - SIEGE_K.z) > 0.1)) {   // le 23, il ne parle pas à un banc vide
         const d = Math.hypot(v.x - D.x, v.z - (D.z - 0.4));
         if (d > 3.6 && !perceval.parle) parti = true;
         const neuf = jour === 20 && parti && !dites.has('sloubi2') && T - tDuo > 8;     // le 20, on repasse : la suite du Sloubi
