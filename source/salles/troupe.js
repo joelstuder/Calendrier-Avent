@@ -13,24 +13,25 @@ import { creerFlamme } from '../elements.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ── Matière commune : couleurs par sommet, métal par sommet, un peu de neige sur les épaules et les têtes ──
-let MAT = null;
-function matiere() {
-  if (MAT) return MAT;
-  MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+const MATS = {};
+function matiere(neige = true) {
+  if (MATS[neige]) return MATS[neige];
+  const MAT = MATS[neige] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   MAT.userData.sansNeige = true;
   MAT.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMetal; varying float vMetal, vHaut;')
       .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nvMetal = aMetal; vHaut = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMetal, vHaut;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat nT = smoothstep(0.62, 0.95, vHaut) * 0.5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.97), nT); roughnessFactor = mix(roughnessFactor, 0.36, vMetal * (1.0 - nT));')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nfloat nT = smoothstep(0.62, 0.95, vHaut) * ${neige ? '0.5' : '0.0'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.97), nT); roughnessFactor = mix(roughnessFactor, 0.36, vMetal * (1.0 - nT));`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMetal * 0.7 * (1.0 - nT);');
   };
-  MAT.customProgramCacheKey = () => 'troupe';
+  MAT.customProgramCacheKey = () => 'troupe' + neige;
   return MAT;
 }
 
 // Fond un figurant (et ce qu'il tient) en un seul maillage ; ses groupes deviennent les os
-export function fondre(f) {
+// (neige : un peu de neige sur les épaules ; à l'intérieur, non)
+export function fondre(f, { neige = true } = {}) {
   const racine = f.groupe; racine.updateMatrixWorld(true);
   const os = [], geos = [], pieces = [];
   racine.traverse((o) => { if (o.isMesh) pieces.push(o); });
@@ -53,7 +54,7 @@ export function fondre(f) {
     geos.push(g);
     if (garde) m.layers.mask = 0; else m.parent.remove(m);          // (la bouche s'ouvre : elle reste, invisible, comme un os)
   }
-  const peau = new THREE.SkinnedMesh(mergeGeometries(geos), matiere());
+  const peau = new THREE.SkinnedMesh(mergeGeometries(geos), matiere(neige));
   racine.add(peau); racine.updateMatrixWorld(true);
   peau.bind(new THREE.Skeleton(os), new THREE.Matrix4());
   peau.boundingSphere = new THREE.Sphere(V(0, 1.1, 0), 1.9);
@@ -144,7 +145,7 @@ function enchanteurPrune() {
   return f;
 }
 // deux fêtards (dame Godaille et Tonnelet), qui arrivent avec l'aubergiste
-function grandeFetarde() {
+export function grandeFetarde() {
   const f = creerFigurant({ vetement: 0x3a7a72, robe: true, peau: 0xb8805c, cheveux: 0x2a1a12, coiffe: 'court', carrure: 0.92, taille: 1.1, manteau: 0x8a4a22, ceinture: 0xd8c8a0, manche: 1, humeur: -0.6, phase: 1.1 });
   poser(f.tete, new THREE.SphereGeometry(0.118, 16, 10, 0, PI * 2, 0, PI * 0.5), 0xe0d4b8, 0, 0.15, 0.012, 0.1); poser(f.tete, new THREE.SphereGeometry(0.04, 8, 6), 0xc83a2a, 0, 0.29, 0.02);
   for (const s of [-1, 1]) { poser(f.tete, new THREE.SphereGeometry(0.045, 8, 6), 0xe0d4b8, s * 0.09, 0.08, 0.01, 0, 0, 0, 0.5, 1.4, 1); for (let k = 0; k < 5; k++) poser(f.tete, new THREE.SphereGeometry(0.03, 7, 6), 0x2a1a12, s * 0.1, -0.02 - k * 0.05, -0.02 - k * 0.012); }
@@ -152,7 +153,7 @@ function grandeFetarde() {
   for (let k = 0; k < 9; k++) { const a = -1.9 + k * 0.475; poser(f.haut, new THREE.CapsuleGeometry(0.026, 0.07, 3, 8), 0xa04a34, Math.sin(a) * 0.17, 0.42 - 0.12 * Math.cos(a), -0.17 - 0.05 * Math.cos(a), 0, 0, Math.cos(a) * 1.4); }
   return f;
 }
-function petitFetard() {
+export function petitFetard() {
   const f = creerFigurant({ vetement: 0xd09a2a, jambe: 0x5a3a5a, peau: 0xe8b898, cheveux: 0xd8762a, coiffe: 'chauve', carrure: 1.25, ventre: 0.42, taille: 0.84, longueur: 0.55, ceinture: 0x3a2414, manche: 1, humeur: -0.8, phase: 3.0 });
   // énormes moustaches rousses, bonnet pointu à grelot, un tonnelet sous le bras
   for (const s of [-1, 1]) { poser(f.tete, new THREE.CapsuleGeometry(0.02, 0.09, 4, 8), 0xd8762a, s * 0.055, 0.085, -0.1, 0, 0, s * 1.15); poser(f.tete, new THREE.SphereGeometry(0.02, 7, 6), 0xd8762a, s * 0.11, 0.115, -0.09); }

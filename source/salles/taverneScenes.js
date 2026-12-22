@@ -17,6 +17,7 @@ import { creerFigurant } from './figurants.js';
 import { acteur, cap, angleVers, lisse, GROS, MAIGRE } from './courScenes.js';
 import { creerContour } from './contour.js';
 import { creerFlocons } from './neige.js';
+import { fondre, grandeFetarde, petitFetard } from './troupe.js';
 import { creerFlamme } from '../elements.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -79,6 +80,15 @@ export const GESTES = {
   // l'autre suit le rythme de la tête et des épaules
   rythme(f, t, k) { const b = t * 2.3; f.tete.rotation.x += 0.09 * Math.abs(Math.sin(2 * PI * b)) * k; f.haut.rotation.z += 0.05 * Math.sin(PI * b) * k; },
   non(f, t, k) { f.tete.rotation.y += 0.35 * Math.sin(t * 8) * k; },
+  // accoudé au comptoir, le dos contre le bois : p.accoude = côté du coude posé ; l'autre main tient la chope, on boit, on rit
+  accoude(f, t, k, p) {
+    const c = (t + f.phase * 2.3) % 10, q = c < 2.8 ? Math.sin((c / 2.8) * PI) : 0, r = c > 5 && c < 7.4 ? Math.sin(((c - 5) / 2.4) * PI) : 0, s = p.accoude;
+    if (p.caisse) f.corps.position.y += p.caisse * k;
+    bras(f, s, -0.62, 1.75, k, s * 0.42); bras(f, -s, 0.5 + q * 0.6, 1.2 + q * 1.0, k, -s * 0.04);
+    mele(f.haut, 'x', 0.1 + 0.05 * r, k); f.haut.rotation.z += s * -0.07 * k + 0.03 * r * Math.sin(t * 17) * k; mele(f.tete, 'x', 0.2 * q + 0.16 * r, k);
+    f.jambes[s > 0 ? 0 : 1].hanche.rotation.x = 0.22 * k; f.jambes[s > 0 ? 0 : 1].genou.rotation.x = -0.35 * k;
+    if (f.bouche) f.bouche.scale.set(1 + 0.2 * r, 0.25 + 0.9 * r * (0.7 + 0.3 * Math.sin(t * 17)), 0.45);
+  },
   // hausser les épaules, mains ouvertes (le tavernier, pris la main dans le sac)
   epaules(f, t, k) { for (const s of [-1, 1]) bras(f, s, 0.4, 1.5, k, s * 0.55); f.haut.position.y += 0.025 * k; mele(f.tete, 'z', 0.14, k); mele(f.tete, 'x', 0.1, k); },
   // lever la main gauche (« pareil ! »), l'autre tient sa chope
@@ -169,6 +179,7 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
   const perso = (...a) => { const p = creerPerso(add, ...a); persos.push(p); return p; };
   const zone = (l, h, p, x, y, z, toucher) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), new THREE.MeshBasicMaterial()); m.visible = false; m.position.set(x, y, z); m.userData.action = { type: 'objet', toucher }; add(m); return m; };
   const touchable = (g, toucher) => g.traverse((o) => { if (o.isMesh && !o.userData.sansContour) o.userData.action = { type: 'objet', toucher }; });
+  const enMainLibre = (faire) => { const F = new Fusion(), g = new THREE.Group(); faire(F); F.vers(g); g.rotation.x = -PI / 2; g.position.set(0, -0.02, -0.02); return g; };
   const enMain = (f, s, faire) => { const F = new Fusion(), g = new THREE.Group(); faire(F); F.vers(g); g.rotation.x = -PI / 2; g.position.set(0, -0.02, -0.02); f.bras[s].main.add(g); return g; };
 
   // ── Le tavernier (original) : tignasse et barbe châtain roux, tablier de cuir ──
@@ -199,6 +210,20 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
       const b4 = perso({ vetement: 0x5c3434, jambe: 0x3a342c, peau: 0xc08a68, cheveux: 0x1e1610, coiffe: 'hirsute', barbe: 'courte', carrure: 1.12, longueur: 0.66, phase: 4.4 }, { x: F2.x + 1.15, z: F2.z, ry: cap(-1, 0), assis: 1, gestes: ['table'] });
       enMain(b3.f, 1, (F) => O.chope(F, M, 0, -0.06, 0, 1.1, 0)); b3.regard = () => b4.a; b4.regard = () => b3.a;
     }
+  }
+  // ── Le 23 : dame Godaille et Tonnelet, accoudés au comptoir (personnages originaux) ; on les retrouve le 24 dans la cour ──
+  if (jour === 23) {
+    const B = P.BAR, H = 0.32, caisse = new Fusion();
+    for (const [f, z, ry, s, options] of [[grandeFetarde(), B.zGrande, cap(1, 0.12), 1, {}], [petitFetard(), B.zPetit, cap(1, 0.5), 1, { caisse: H }]]) {
+      f.bras[-s].main.add(enMainLibre((F) => O.chope(F, M, 0, -0.06, 0, 1.15, 0)));
+      fondre(f, { neige: false });
+      const p = creerPerso(add, { figurant: f }, { x: B.x, z, ry, gestes: ['accoude'] }); persos.push(p); Object.assign(p, { accoude: s }, options);
+      const autre = { x: B.x + 0.35, z: z === B.zGrande ? B.zPetit : B.zGrande };
+      p.regard = () => { const v = visiteur(), d = Math.hypot(v.x - B.x, v.z - z); return d < 3.4 && v.x > B.x + 0.2 ? v : Math.sin(T * 0.45 + z) > -0.4 ? autre : null; };
+    }
+    // le petit est monté sur une caisse, sinon il ne voit pas par-dessus le bois
+    caisse.boite(M.clair || M.meuble, 0.5, H - 0.03, 0.5, B.x, (H - 0.03) / 2, B.zPetit); caisse.boite(M.poutre, 0.54, 0.03, 0.54, B.x, H - 0.015, B.zPetit); for (const y of [0.06, 0.24]) caisse.boite(M.poutre, 0.52, 0.03, 0.52, B.x, y, B.zPetit);
+    const gc = new THREE.Group(); caisse.vers(gc); gc.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); add(gc);
   }
   // leur réplique du jour
   function* parlerDuo() {

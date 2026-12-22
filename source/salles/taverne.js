@@ -219,7 +219,7 @@ export function construireTaverne({ res, moteur }) {
   pivot.traverse((o) => { if (o.isMesh) o.userData.action = act; });
   scenes.porte = porteRetour;
 
-  const entree = { ...porteRetour.arrivee }, contre = horsDe(P.RECTS);
+  const entree = { ...porteRetour.arrivee }, rects = jour === 23 ? [...P.RECTS, P.RECT_BAR] : P.RECTS, contre = horsDe(rects);
   let tp = 0;
   return {
     groupe, cases, porteRetour, entree,
@@ -227,7 +227,7 @@ export function construireTaverne({ res, moteur }) {
     depart: fermee ? { x: -2.75, z: -2.6, yaw: -2.72, pitch: -0.06 } : entree,
     lumieresOmbre: { fortes: [feu], legeres: [spot] },
     limites: { minX: X0 + 0.5, maxX: X1 - 0.5, minZ: Z0 + 0.6, maxZ: Z1 - 0.5 }, obstacles: [],
-    contraindre: contre, itineraire: creerItineraire(P.RECTS, P.PASSAGES, { marge: 0.12 }),
+    contraindre: contre, itineraire: creerItineraire(rects, P.PASSAGES, { marge: 0.12 }),
     solTouche: (p) => scenes.solTouche(p),
     scenes,
     brouillard: 0x1a100a, brouillardPres: 9, brouillardLoin: 26,

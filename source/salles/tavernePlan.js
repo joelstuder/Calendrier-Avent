@@ -21,4 +21,7 @@ export const RECTS = [
   { x0: -4.2, x1: -1.8, z0: -12, z1: -4.8 },                                // cheminée
   { x0: 3.1, x1: 12, z0: 2.2, z1: 12 }                                      // le coin aux artichauts
 ];
+// le 23, dame Godaille et Tonnelet sont accoudés au comptoir : on passe un peu plus au large
+export const BAR = { x: -3.12, zGrande: 0.6, zPetit: -0.35 };
+export const RECT_BAR = { x0: -4, x1: -2.5, z0: -0.9, z1: 1.1 };
 export const PASSAGES = [[-2.15, 3.0], [-2.15, -1.0], [0.6, -1.1], [2.5, -1.3], [2.7, -3.4], [0.4, -3.3], [-1.2, -3.3], [-2.6, -3.7], [2.4, 2.9], [0.4, 3.2], [4.4, -3.4], [5.65, -3.3]].map(([x, z]) => ({ x, z }));
