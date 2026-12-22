@@ -143,8 +143,8 @@ window.CALENDRIER = {
       ] },
     { jour: 22, episode: "Livre I — Le Pain", youtube: "https://www.youtube.com/watch?v=cG6nyUZeDQI", debut: 0, fin: 0,
       repliques: [ { texte: "C'est de la merde.", personnage: "Karadoc", gif: "medias/22.gif", mp3: "medias/22.mp3", mp4: "medias/22.mp4" } ] },
-    { jour: 23, episode: "", youtube: "", debut: 0, fin: 0,
-      repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
+    { jour: 23, episode: "Livre III — Le Professionnel", youtube: "https://www.youtube.com/watch?v=dDvBG5o70SQ", debut: 0, fin: 0,
+      repliques: [ { texte: "Qu'est-ce que vous voulez que ça me foute ?", personnage: "Arthur", gif: "medias/23.gif", mp3: "medias/23.mp3", mp4: "medias/23.mp4" } ] },
     // la 24 : deux épisodes à la suite (le 2e s'enchaîne tout seul, la réplique vient seulement après)
     { jour: 24, episode: "La Fête de l'hiver",
       parties: [
