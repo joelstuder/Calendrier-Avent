@@ -31,7 +31,7 @@ export const REPLIQUES = {
   poulets1: { url: son('poulets-1'), duree: 4.3 }, poulets2: { url: son('poulets-2'), duree: 6.9 },   // poulets-2 : nous, Karadoc et le tavernier
   celle: { url: son('bonneteau-celle'), duree: 1.84 }, taupe: { url: son('bonneteau-taupe'), duree: 2.12 }, autre: { url: son('bonneteau-autre'), duree: 4.7 },   // 22 : fin du bonneteau
   chouette1: { url: son('chouette-1'), duree: 11.3 }, chouette2: { url: son('chouette-2'), duree: 4.4 }, chouette3: { url: son('chouette-3'), duree: 2 },   // 23 : le tavernier propose, « Vous dites pas… ? », puis nous
-  champion: { url: son('champion'), duree: 27.6 }, neige: { url: son('neige'), duree: 5.5 }
+  champion: { url: son('champion'), duree: 27.6 }, neige: { url: son('neige'), duree: 5.2 }
 };
 // Perceval et Karadoc à la taverne (les deux gaillards de la cour gardent leur allure)
 export const PERCEVAL = { ...MAIGRE, vetement: 0x34507e, jambe: 0x4a3e32, cheveux: 0x707176, coiffe: 'raide', longueur: 0.66 };
@@ -688,12 +688,13 @@ export function construireScenes({ add, moteur, jour, M, cases, flammes, volet, 
       anim.push(() => { const k = (self.porte?.ouverture || 0) > 0.15 ? 1 : 0; kFlocons += (k - kFlocons) * Math.min(1, DT * 2); flocons.objet.material.opacity = kFlocons * 0.9; flocons.objet.visible = kFlocons > 0.01; if (flocons.objet.visible) flocons.animer(T, P.PORTE.x, P.Z1 - 0.5, 0); });
     }
   }
+  const T24 = { bouche: [[0.35, 3.15], [3.35, 4.6]], fin: 4.85 };                // dans le son (s) : « Eh ben monseigneur, ça pince… » puis « … ça picote les gencives »
   function* sceneNeige() {
-    bloquer(true); const la = { x: P.PORTE.x - 0.55, z: 2.2 };
+    bloquer(true); moteur?.precharger?.(REPLIQUES.neige.url); const la = { x: P.PORTE.x - 0.55, z: 2.2 };
     yield placer({ ...la, yaw: vers(la, { x: P.PORTE.x, z: P.Z1 }), pitch: -0.02 }); yield 0.2;
     self.porte.cible = 1; tavernier.f.groupe.visible = true; yield 0.7;
     let ok = false; tavernier.regard = visiteur; tavernier.geste('frisson'); tavernier.marcher([[P.PORTE.x, 3.95]], 1.5, () => { ok = true; tavernier.ry = cap(la.x - P.PORTE.x, la.z - 3.95); }); yield () => ok; self.porte.cible = 0;
-    yield dire(tavernier, 'neige'); yield 0.2;
+    const ts = yield* caler('neige'); yield* parler23(tavernier, ts, T24.bouche); yield () => T >= ts + T24.fin;
     // il s'ébroue : la neige tombe
     const t0 = T; tavernier.geste('non'); yield () => { const k = Math.min(1, (T - t0) / 0.9); for (const q of neigeSur) q.m.scale.copy(q.s).multiplyScalar(1 - 0.75 * k); return k >= 1; };
     for (const q of neigeSur) q.m.visible = false; tavernier.seuls(); tavernier.regard = null;
