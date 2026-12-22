@@ -13,6 +13,21 @@ export const ressources = {
   modeles: { bouclier: 'modeles/kite_shield/modele.json', coupes: 'modeles/brass_goblets/modele.json' }
 };
 
+// Les chevaliers de la Table ronde, un par siège (repris debout dans la cour, le 24)
+export const tablee = {
+  0: { couleur: E.gueules, couleur2: E.or, motif: 'croix', casque: 'heaume', cimier: 'couronne', pose: 'table', carrure: 1.08 },
+  1: { couleur: E.azur, couleur2: E.argent, motif: 'parti', casque: 'bec', cimier: 'plumet', couleurCimier: 0xece6d8, pose: 'croise', carrure: 1.0 },
+  2: { couleur: E.sinople, couleur2: E.or, motif: 'fasce', casque: 'conique', pose: 'table', carrure: 0.95 },
+  3: { couleur: E.tanne, couleur2: E.sable, motif: 'pal', casque: 'chapel', pose: 'adosse', carrure: 1.12 },
+  4: { couleur: E.pourpre, couleur2: E.argent, motif: 'croix', casque: 'barbute', cimier: 'boule', pose: 'coupe', carrure: 0.98 },
+  5: { couleur: E.sable, couleur2: E.or, motif: 'parti', casque: 'salade', pose: 'table', carrure: 1.02 },
+  7: { couleur: E.argent, couleur2: E.gueules, motif: 'croix', casque: 'heaume', cimier: 'cornes', couleurCimier: 0xe6dcc4, pose: 'poing', carrure: 1.1 },
+  8: { couleur: E.sinople, couleur2: E.argent, motif: 'fasce', casque: 'bec', pose: 'table', carrure: 0.94 },
+  9: { couleur: E.azur, couleur2: E.or, motif: 'croix', casque: 'conique', cimier: 'ailes', couleurCimier: E.or, pose: 'adosse', carrure: 1.0 },
+  10: { couleur: 0xb5652a, casque: 'barbute', cimier: 'plumet', couleurCimier: E.gueules, pose: 'croise', carrure: 1.05 },
+  11: { couleur: E.gueules, couleur2: E.azur, motif: 'parti', casque: 'chapel', pose: 'table', carrure: 0.97 }
+};
+
 export function construireTableRonde({ decor = [], res }) {
   const groupe = new THREE.Group();
   const flammes = [];
@@ -248,19 +263,6 @@ export function construireTableRonde({ decor = [], res }) {
   }
 
   // ── Les chevaliers attablés (personnages originaux, un par siège) ──
-  const tablee = {
-    0: { couleur: E.gueules, couleur2: E.or, motif: 'croix', casque: 'heaume', cimier: 'couronne', pose: 'table', carrure: 1.08 },
-    1: { couleur: E.azur, couleur2: E.argent, motif: 'parti', casque: 'bec', cimier: 'plumet', couleurCimier: 0xece6d8, pose: 'croise', carrure: 1.0 },
-    2: { couleur: E.sinople, couleur2: E.or, motif: 'fasce', casque: 'conique', pose: 'table', carrure: 0.95 },
-    3: { couleur: E.tanne, couleur2: E.sable, motif: 'pal', casque: 'chapel', pose: 'adosse', carrure: 1.12 },
-    4: { couleur: E.pourpre, couleur2: E.argent, motif: 'croix', casque: 'barbute', cimier: 'boule', pose: 'coupe', carrure: 0.98 },
-    5: { couleur: E.sable, couleur2: E.or, motif: 'parti', casque: 'salade', pose: 'table', carrure: 1.02 },
-    7: { couleur: E.argent, couleur2: E.gueules, motif: 'croix', casque: 'heaume', cimier: 'cornes', couleurCimier: 0xe6dcc4, pose: 'poing', carrure: 1.1 },
-    8: { couleur: E.sinople, couleur2: E.argent, motif: 'fasce', casque: 'bec', pose: 'table', carrure: 0.94 },
-    9: { couleur: E.azur, couleur2: E.or, motif: 'croix', casque: 'conique', cimier: 'ailes', couleurCimier: E.or, pose: 'adosse', carrure: 1.0 },
-    10: { couleur: 0xb5652a, casque: 'barbute', cimier: 'plumet', couleurCimier: E.gueules, pose: 'croise', carrure: 1.05 },
-    11: { couleur: E.gueules, couleur2: E.azur, motif: 'parti', casque: 'chapel', pose: 'table', carrure: 0.97 }
-  };
   const chevaliers = [];
   for (const [k, o] of Object.entries(tablee)) {
     const a = (k / 12) * Math.PI * 2 + Math.PI;

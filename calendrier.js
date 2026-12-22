@@ -7,6 +7,8 @@
 //   youtube    : lien YouTube complet OU juste l'identifiant de la vidéo
 //   debut/fin  : (facultatif) secondes de début/fin si la vidéo contient
 //                plusieurs épisodes. 0 = du début / jusqu'à la fin.
+//   parties    : (facultatif, à la place de youtube/debut/fin) plusieurs vidéos à la suite :
+//                [ { titre: "1re partie", youtube: "lien" }, { titre: "2e partie", youtube: "lien" } ]
 //   repliques  : une ou plusieurs répliques pour ce jour, chacune avec :
 //     texte      : la réplique, telle qu'on veut l'afficher
 //     personnage : qui la dit (facultatif)
@@ -143,7 +145,12 @@ window.CALENDRIER = {
       repliques: [ { texte: "C'est de la merde.", personnage: "Karadoc", gif: "medias/22.gif", mp3: "medias/22.mp3", mp4: "medias/22.mp4" } ] },
     { jour: 23, episode: "", youtube: "", debut: 0, fin: 0,
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
-    { jour: 24, episode: "", youtube: "", debut: 0, fin: 0,
+    // la 24 : deux épisodes à la suite (la 2e partie s'enchaîne toute seule) — coller les deux liens YouTube ci-dessous
+    { jour: 24, episode: "La Fête de l'hiver",
+      parties: [
+        { titre: "1re partie", youtube: "", debut: 0, fin: 0 },
+        { titre: "2e partie", youtube: "", debut: 0, fin: 0 }
+      ],
       repliques: [ { texte: "", personnage: "", gif: "", mp3: "" } ] },
   ],
 

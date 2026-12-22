@@ -57,9 +57,10 @@ export function acteur(f, x, z, ry) {
 }
 
 // Cailloux lancés (une petite réserve réutilisée)
-function reserveCailloux(add, n = 6) {
+const projectile = (boule, r) => { const m = caillou(boule ? 0.06 : r); if (boule) m.material = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 1 }); return m; };
+function reserveCailloux(add, n = 6, boules = false) {
   const liste = [];
-  for (let i = 0; i < n; i++) { const m = caillou(0.045); m.visible = false; add(m); liste.push({ m, vol: null, sol: 0 }); }
+  for (let i = 0; i < n; i++) { const m = projectile(boules, 0.045); m.visible = false; add(m); liste.push({ m, vol: null, sol: 0 }); }
   return {
     lancer(de, vers, duree = 0.9, hauteur = 1.4) {
       const c = liste.find((q) => !q.vol && !q.m.visible) || liste[0];
@@ -83,14 +84,25 @@ function reserveCailloux(add, n = 6) {
 export const GROS = { vetement: 0x5a6a3e, jambe: 0x4a3a2a, peau: 0xd8a888, cheveux: 0x5a3a20, coiffe: 'hirsute', barbe: 'chaume', carrure: 1.2, ventre: 0.3, taille: 1.02, longueur: 0.5, phase: 0.7 };
 export const MAIGRE = { vetement: 0x9a7a44, jambe: 0x5a4a38, peau: 0xe0b498, cheveux: 0xc8a060, coiffe: 'raide', carrure: 0.9, taille: 1.04, longueur: 0.55, manche: 0.35, phase: 2.1 };
 
-export function construireScenes({ add, moteur, jour, chapelle, objets }) {
+export const SEIGNEUR = { vetement: 0x2a3e6e, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x15100c, coiffe: 'boucle', carrure: 1.12, robe: true, col: 0x3a2a1c, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 };
+export const ROI = { vetement: 0x1c2444, jambe: 0x22202a, chaussure: 0x1a120c, peau: 0xdcac8a, cheveux: 0x4a301c, coiffe: 'court', barbe: 'courte', carrure: 1.08, longueur: 0.6, manteau: 0x5a1e4a, ceinture: 0xb8902f, manche: 1, phase: 1.3 };
+export const MAITRE = { mat: 'matelasse', vetement: 0x2c4c8c, jambe: 0x24283a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x9c9a96, coiffe: 'grisonnant', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 };
+export const ELEVE = { mat: 'tissu', vetement: 0x7a2a22, jambe: 0x3a342c, peau: 0xe0b090, cheveux: 0x7a4a22, coiffe: 'court', carrure: 1.05, longueur: 0.5, manche: 1, gants: true, phase: 2.6 };
+
+export function construireScenes({ add: ajouterA, moteur, jour, chapelle, objets }) {
+  // tout ce qui vit est marqué (la neige du 24 ne blanchit pas les personnages) ; le 24, les scénettes laissent la place
+  // à la troupe (suspendre) : seuls restent les poules et les gardes de la Grande Porte
+  const figures = [];
+  const add = (m) => { m.traverse?.((o) => { o.userData.vivant = true; }); m.userData.vivant = true; figures.push(m); return ajouterA(m); };
+  let suspendu = false, menace = null, regrouper = () => {};
   const reg = creerRegisseur(moteur);
-  const anim = [];
+  const anim = [], animToujours = [];
   const rectangles = [], obstacles = [];
   const visiteur = () => moteur?.visiteur?.() || { x: 0, z: 0, yaw: 0 };
   const occupe = () => !!moteur?.occupe?.();
   const jouer = (url) => moteur?.jouer?.(url);
-  const cailloux = reserveCailloux(add);
+  const boules = jour >= 24;                                          // sous la neige, le caillou devient une boule de neige
+  const cailloux = reserveCailloux(add, 6, boules);
   anim.push((t, dt) => cailloux.animer(dt));
   const mainMonde = (f, s) => { const v = new THREE.Vector3(); f.bras[s].main.getWorldPosition(v); return v; };
 
@@ -122,7 +134,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     marque.rotation.x = -PI / 2; marque.position.set(-11.7, 0.025, LIGNE.z); marque.renderOrder = 2; add(marque);
     const A = acteur(gros, -12.15, -5.2, cap(1, 0)), B = acteur(maigre, -12.15, -6.35, cap(1, 0.05));
     obstacles.push({ x: A.x, z: A.z, r: 0.5 }, { x: B.x, z: B.z, r: 0.5 });
-    const joueurs = [{ f: gros, c: caillou(0.04) }, { f: maigre, c: caillou(0.04) }];
+    const joueurs = [{ f: gros, c: projectile(boules, 0.04) }, { f: maigre, c: projectile(boules, 0.04) }];
     for (const j of joueurs) j.f.bras[1].main.add(j.c);
     let tour = 0, tLancer = 2, vise = 0.5, cible = null, lance = false, mordu = -99, enJeu = false, sonMordu = -99;
     const lancer = (t, exact) => {
@@ -273,7 +285,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
   // ── La baliste de Léodagan : le seigneur, son plan ; les charpentiers (14 au 18) ──
   {
     const { posBaliste: pb, finie, coincee } = objets;
-    const L = creerFigurant({ vetement: 0x2a3e6e, jambe: 0x2a2620, chaussure: 0x1e140c, peau: 0xd6a686, cheveux: 0x15100c, coiffe: 'boucle', carrure: 1.12, robe: true, col: 0x3a2a1c, ceinture: 0xb8902f, manche: 1, gants: true, phase: 0.4 });
+    const L = creerFigurant(SEIGNEUR);
     add(L.groupe);
     // du 14 au 19 : Léodagan seul, son plan à la main, à côté du chantier (« J'ai fait venir un micheton… ») ;
     // dès le 20 : la baliste est coincée devant la Grande Porte, et le roi est venu voir : ils se disputent, côte à côte
@@ -290,7 +302,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     // le roi (même personnage original que dans les salles du château : tunique bleu nuit, cape pourpre, couronne)
     let R = null, Ra = null;
     if (coincee) {
-      R = creerFigurant({ vetement: 0x1c2444, jambe: 0x22202a, chaussure: 0x1a120c, peau: 0xdcac8a, cheveux: 0x4a301c, coiffe: 'court', barbe: 'courte', carrure: 1.08, longueur: 0.6, manteau: 0x5a1e4a, ceinture: 0xb8902f, manche: 1, phase: 1.3 });
+      R = creerFigurant(ROI);
       add(R.groupe);
       R.groupe.updateMatrixWorld(true);
       const boite = new THREE.Box3().setFromObject(R.tete);
@@ -403,8 +415,8 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
   // ── Le maître d'armes et son élève, dans la lice ──
   {
-    const M1 = creerFigurant({ mat: 'matelasse', vetement: 0x2c4c8c, jambe: 0x24283a, chaussure: 0x1c140e, peau: 0xc8946e, cheveux: 0x9c9a96, coiffe: 'grisonnant', carrure: 1.15, longueur: 0.56, manche: 1, gants: true, phase: 0.9 });
-    const E = creerFigurant({ mat: 'tissu', vetement: 0x7a2a22, jambe: 0x3a342c, peau: 0xe0b090, cheveux: 0x7a4a22, coiffe: 'court', carrure: 1.05, longueur: 0.5, manche: 1, gants: true, phase: 2.6 });
+    const M1 = creerFigurant(MAITRE);
+    const E = creerFigurant(ELEVE);
     add(M1.groupe); add(E.groupe);
     const e1 = epee(), e2 = epee();
     M1.bras[1].main.add(e1); E.bras[1].main.add(e2);
@@ -453,6 +465,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
 
   // ── Les poules ──
   {
+    const nAvant = figures.length;
     const R = { x0: 1.0, x1: 11.0, z0: -11.4, z1: -5.6 };
     const r = rng(19);
     const poules = [];
@@ -463,8 +476,10 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
       p.groupe.position.set(x, 0, z); add(p.groupe);
       poules.push({ p, x, z, ry: r() * 6, cible: null, attente: r() * 3, fuite: 0, picore: 0 });
     }
-    anim.push((t, dt) => {
-      const v = visiteur();
+    regrouper = (x, z) => { for (const [i, q] of poules.entries()) { const a = i * 2.51; q.x = x + Math.cos(a) * (0.5 + 0.18 * i); q.z = z + Math.sin(a) * (0.5 + 0.18 * i); q.cible = null; q.attente = 6; q.fuite = 0; } };
+    figures.length = nAvant;                                        // (les poules restent toujours là)
+    animToujours.push((t, dt) => {
+      const v = menace || visiteur();
       for (const q of poules) {
         const dv = Math.hypot(q.x - v.x, q.z - v.z);
         let vit = 0, ailes = 0;
@@ -486,7 +501,7 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
         if (q.fuite > 0) { q.fuite -= dt; ailes = 1; }
         q.picore = !q.cible ? (Math.sin(t * 2.3 + q.ry * 3) > 0.2 ? 1 : 0) : 0;
         q.p.poser(t, { picore: q.picore, vitesse: q.cible ? vit / 3 : 0, ailes });
-        q.p.groupe.position.set(q.x, 0, q.z); q.p.groupe.rotation.y = q.ry;
+        q.p.groupe.position.set(q.x, menace && q.fuite > 0 ? 0.55 * Math.abs(Math.sin(t * 8 + q.ry * 3)) : 0, q.z); q.p.groupe.rotation.y = q.ry;
       }
     });
   }
@@ -496,14 +511,20 @@ export function construireScenes({ add, moteur, jour, chapelle, objets }) {
     const ecu = CT.ecuK();
     for (const [z, ph, peau] of [[-4.2, 0.6, 0xd2a07e], [4.2, 2.7, 0xc08a68]]) {
       const g = creerGarde({ phase: ph, peau, dessinTabard: ecu });
-      g.groupe.position.set(P.PORTE_G.x - 1.0, 0, z); g.groupe.rotation.y = PI / 2; add(g.groupe);
-      anim.push((t) => g.animer(t));
+      g.groupe.position.set(P.PORTE_G.x - 1.0, 0, z); g.groupe.rotation.y = PI / 2; add(g.groupe); figures.pop();
+      animToujours.push((t) => g.animer(t));
       obstacles.push({ x: P.PORTE_G.x - 1.0, z, r: 0.6 });
     }
   }
 
   return {
     regisseur: reg, rectangles, obstacles,
-    animer(t, dt) { reg.animer(t); for (const f of anim) f(t, dt); }
+    suspendre() { suspendu = true; for (const f of figures) f.visible = false; },
+    regrouper: (x, z) => regrouper(x, z),                              // les poules picorent toutes au même endroit
+    set menace(p) { menace = p; },                                    // quelque chose fait peur aux poules : { x, z }
+    animer(t, dt) {
+      if (!suspendu) { reg.animer(t); for (const f of anim) f(t, dt); }
+      for (const f of animToujours) f(t, dt);
+    }
   };
 }

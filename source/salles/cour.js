@@ -19,6 +19,7 @@ import { construireScenes } from './courScenes.js';
 import { creerCase, MATERIAUX } from '../elements.js';
 import { rng, POLICE_TITRE } from '../textures.js';
 import { creerSceneMerlin } from './courMerlin.js';
+import { construireNoel, cielDeNoel, AMBIANCE } from './courNoel.js';
 
 export const ressources = { textures: ['cour-mur', 'cour-pierre', 'cour-bloc', 'cour-sol', 'cour-herbe', 'bois', 'bois-sombre'] };
 
@@ -91,7 +92,7 @@ export function construireCour({ res, moteur }) {
   const groupe = new THREE.Group();
   const add = (m, parent = groupe) => { parent.add(m); return m; };
   const F = new Fusion();          // pierre (murs, bâtiments) : fusionnée, marquée « mur » pour le doigt
-  const jour = moteur?.jour ?? 14;
+  const jour = moteur?.jour ?? 14, noelJour = jour >= 24;     // le 24 et après : la cour sous la neige, au crépuscule
 
   // ── Matériaux : pierre dorée (moellons, pierre de taille, gros blocs), tuiles, bois, fer ──
   const pierreMat = (nom, taille, couleur = 0xffffff, relief = 1.4) => {
@@ -116,9 +117,9 @@ export function construireCour({ res, moteur }) {
   M.bois.userData.uvMonde = 1.6; M.boisSombre.userData.uvMonde = 1.6;
 
   // ── Ciel d'hiver, lumière d'un soleil bas et pâle ──
-  const fond = CT.ciel();
-  const ciel = add(new THREE.HemisphereLight(0xc4d2e6, 0x9a8462, 1.5));
-  const soleil = add(new THREE.DirectionalLight(0xffeedd, 2.9));
+  const fond = noelJour ? cielDeNoel() : CT.ciel();
+  const ciel = add(noelJour ? new THREE.HemisphereLight(0x93a6dc, 0x5c688c, 1.25) : new THREE.HemisphereLight(0xc4d2e6, 0x9a8462, 1.5));
+  const soleil = add(noelJour ? new THREE.DirectionalLight(0xb4c2ec, 1.05) : new THREE.DirectionalLight(0xffeedd, 2.9));
   soleil.position.set(38, 44, 20);
   soleil.target.position.set(0, 0, 0); add(soleil.target);
   soleil.castShadow = true;
@@ -179,6 +180,15 @@ export function construireCour({ res, moteur }) {
 
   // ── Fusion de la pierre : le doigt ne traverse pas les murs ──
   F.vers(groupe, { mur: true });
+
+  // ── Noël : neige, lanternes, troupe, feu d'artifice (courNoel.js) ──
+  const obstacles = [
+    { x: P.TOUR.x, z: P.TOUR.z, r: P.TOUR.r + 0.7 },
+    { x: P.PUITS.x, z: P.PUITS.z, r: 1.6 },
+    ...objets.obstacles, ...scenes.obstacles.map((o) => ({ ...o, scenette: Math.abs(o.x - (P.PORTE_G.x - 1)) > 0.1 }))
+  ];
+  if (noelJour) for (const c of Object.values(cases)) c.groupe.traverse((o) => { o.userData.vivant = true; });
+  const noel = noelJour ? construireNoel({ add, groupe, moteur, jour, M, objets, scenes, chapelle, porteChateau: chateau.porte, porteG: grandePorte.porte, cases, bannieres, obstacles, lumieres: { ciel, soleil } }) : null;
 
   // ── Ombres ──
   groupe.traverse((o) => {
@@ -250,6 +260,9 @@ export function construireCour({ res, moteur }) {
     return { x, z };
   };
 
+  noel?.brancher(porteLabo);
+  if (jour >= 25) noel.ouvrirNoel(); noel?.revenir();
+
   let tPrec = 0;
   return {
     groupe, cases, sol,
@@ -257,13 +270,9 @@ export function construireCour({ res, moteur }) {
     depart: { x: P.XF + 3.2, z: P.ZD + 0.4, yaw: -PI / 2 - 0.15, pitch: 0.03 },
     lumieresOmbre: { fortes: [], legeres: [soleil] },
     limites: { minX: P.LABO.x1 + 0.9, maxX: P.XE - 0.8, minZ: P.ZN + 0.8, maxZ: P.ZS - 0.8 },
-    obstacles: [
-      { x: P.TOUR.x, z: P.TOUR.z, r: P.TOUR.r + 0.7 },
-      { x: P.PUITS.x, z: P.PUITS.z, r: 1.6 },
-      ...objets.obstacles, ...scenes.obstacles
-    ],
+    obstacles,
     contraindre,
-    brouillard: 0xd6dce4, brouillardPres: 50, brouillardLoin: 170, lointain: 220, fond,
+    ...(noelJour ? AMBIANCE : { brouillard: 0xd6dce4, brouillardPres: 50, brouillardLoin: 170 }), lointain: 220, fond,
     animer(t) {
       const dt = Math.min(0.05, Math.max(0, t - tPrec)); tPrec = t;
       for (const b of bannieres) b.deformer(t, 0, 1, 1.8);
@@ -277,6 +286,7 @@ export function construireCour({ res, moteur }) {
       objets.animer(t, dt);
       scenes.animer(t, dt);
       merlin.animer(t, dt);
+      noel?.animer(t, dt);
     }
   };
 }

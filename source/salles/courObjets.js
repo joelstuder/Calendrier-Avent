@@ -50,7 +50,7 @@ function poteau(F, M, x, z, h, r = 0.08) { F.ajouter(M.boisGris || M.bois, new T
 // ── La baliste ──
 // repère : pointe vers +x, roues au sol ; la machine est volontairement énorme (plus haute que l'arche de la Grande Porte)
 export const ECHELLE_BALISTE = 1.35;   // ≈ 7,5 m de haut, bras écartés sur ≈ 11 m : trop large et trop haute pour l'arche (4,8 × 7 m)
-function construireBaliste(M) {
+function construireBaliste(M, articulee = false) {
   const g = new THREE.Group();
   const etapes = [];
   const etape = () => { const s = { f: new Fusion(), groupe: new THREE.Group() }; g.add(s.groupe); etapes.push(s); return s.f; };
@@ -79,7 +79,7 @@ function construireBaliste(M) {
     f.ajouter(FE, new THREE.TorusGeometry(0.3, 0.06, 6, 14), 2.3, 4.72, s * 0.62, PI / 2);
     f.ajouter(FE, new THREE.TorusGeometry(0.3, 0.06, 6, 14), 2.3, 2.2, s * 0.62, PI / 2);
     const bras = new THREE.BoxGeometry(0.3, 4.6, 0.34); bras.translate(0, 2.3, 0);
-    f.ajouter(B, bras, 2.3, 3.6, s * 0.62, s * 1.05, 0, 0.55);
+    if (!articulee) f.ajouter(B, bras, 2.3, 3.6, s * 0.62, s * 1.05, 0, 0.55);
   }
   // 4 — corde et treuil
   f = etape();
@@ -89,7 +89,7 @@ function construireBaliste(M) {
       return new THREE.Vector3(0, 4.6, 0).applyMatrix4(o.matrix);
     };
     const noix = new THREE.Vector3(-1.6, 2.15, 0);
-    for (const s of [-1, 1]) {
+    if (!articulee) for (const s of [-1, 1]) {
       const a = bout(s), d = noix.clone().sub(a), L = d.length();
       const c = new THREE.CylinderGeometry(0.03, 0.03, L, 5);
       c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
@@ -110,8 +110,26 @@ function construireBaliste(M) {
   for (const s of [-1, 1]) f.ajouter(M.linge, new THREE.BoxGeometry(0.5, 0.02, 0.18), -1.2, 2.12, s * 0.09, s * 0.6, 0, 0.09);
   for (const s of etapes) s.f.vers(s.groupe);
   g.scale.setScalar(ECHELLE_BALISTE);
+  // le 24, elle tire : bras et corde mobiles (tir : 0 bandée → 1 détendue)
+  let tirer = null;
+  if (articulee) {
+    const bras = [-1, 1].map((s) => { const p = new THREE.Group(), geo = new THREE.BoxGeometry(0.3, 4.6, 0.34); geo.translate(0, 2.3, 0); p.position.set(2.3, 3.6, s * 0.62); p.add(new THREE.Mesh(geo, B)); g.add(p); return { p, s }; });
+    const cordes = [-1, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5), CO); g.add(m); return m; });
+    const haut = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), d = new THREE.Vector3(), noix = new THREE.Vector3();
+    tirer = (k) => {
+      for (const { p, s } of bras) p.rotation.set(s * 1.05, 0, 0.55 - 0.95 * k);
+      bras.forEach(({ p }, i) => {
+        p.updateMatrix(); a.set(0, 4.6, 0).applyMatrix4(p.matrix);
+        if (!i) noix.set(-1.6 + (a.x + 1.9) * k, 2.15 + 0.35 * k, 0);
+        d.copy(noix).sub(a); const L = d.length();
+        cordes[i].position.copy(a).add(noix).multiplyScalar(0.5); cordes[i].scale.set(1, L, 1); cordes[i].quaternion.setFromUnitVectors(haut, d.normalize());
+      });
+      etapes[4].groupe.visible = k <= 0;
+    };
+    tirer(0);
+  }
   return {
-    groupe: g,
+    groupe: g, tirer,
     montrer(n) { etapes.forEach((s, i) => { s.groupe.visible = i < n; }); }
   };
 }
@@ -292,7 +310,7 @@ export function construireObjets({ F, M, add, jour, labo }) {
   // ── La baliste de Léodagan ──
   // du 14 au 19 : en chantier (une étape de plus chaque jour), à l'écart ; à partir du 20 : finie, poussée devant
   // la Grande Porte… et coincée (elle est bien trop haute pour l'arche), on doit la contourner
-  const bal = construireBaliste(M);
+  const bal = construireBaliste(M, jour >= 24);
   const etape = Math.max(0, Math.min(5, jour - 14));            // 14 : les poutres seules ; 15 châssis, 16 roues, 17 bras, 18 corde et treuil, 19 le trait
   const finie = jour >= 19;
   const coincee = jour >= 20;
@@ -301,7 +319,7 @@ export function construireObjets({ F, M, add, jour, labo }) {
   bal.groupe.position.set(posBal.x, 0, posBal.z); bal.groupe.rotation.y = posBal.ry; add(bal.groupe);
   {
     const cs = Math.cos(posBal.ry), sn = Math.sin(posBal.ry);
-    for (const d of [-4.3, -2.1, 0.1, 2.3, 4.3]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.15 });
+    for (const d of [-4.3, -2.1, 0.1, 2.3, 4.3]) obstacles.push({ x: posBal.x + d * cs, z: posBal.z - d * sn, r: 2.15, baliste: d });
   }
   // tas de poutres (il diminue) — jusqu'au 18
   let poutres = null;

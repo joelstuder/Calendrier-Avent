@@ -208,11 +208,11 @@ export function construireChateau({ F, M, add, bannieres }) {
   {
     const xr = P.XF - 7, hR = 6.2, ax = x + 0.7, pente = Math.hypot(xr - ax, hR + 0.5);
     const g = new THREE.BoxGeometry(pente, 0.25, (z1 - P.ZCH) + 0.8);
-    F.ajouter(M.tuiles, g, (ax + xr) / 2, H + hR / 2 - 0.25, (P.ZCH + z1) / 2, 0, 0, Math.atan2(hR + 0.5, ax - xr));
+    F.ajouter(M.tuiles, g, (ax + xr) / 2, H + hR / 2 - 0.25, (P.ZCH + z1) / 2, 0, 0, -Math.atan2(hR + 0.5, ax - xr));
     // faîtage
     F.ajouter(M.tuiles, new THREE.CylinderGeometry(0.2, 0.2, z1 - P.ZCH + 0.8, 8), xr, H + hR + 0.05, (P.ZCH + z1) / 2, PI / 2);
     // pan ouest (pour le pignon et la silhouette vue de la basse-cour)
-    F.ajouter(M.tuiles, new THREE.BoxGeometry(Math.hypot(7, hR), 0.25, z1 - P.ZCH + 0.8), xr - 3.5, H + hR / 2, (P.ZCH + z1) / 2, 0, 0, -Math.atan2(hR, 7));
+    F.ajouter(M.tuiles, new THREE.BoxGeometry(Math.hypot(7, hR), 0.25, z1 - P.ZCH + 0.8), xr - 3.5, H + hR / 2, (P.ZCH + z1) / 2, 0, 0, Math.atan2(hR, 7));
     // mur du château côté basse-cour (nord) avec son pignon
     const pg = new THREE.Shape(); pg.moveTo(-7, 0); pg.lineTo(7, 0); pg.lineTo(7, H); pg.lineTo(0, H + hR); pg.lineTo(-7, H); pg.closePath();
     pg.holes.push(ogive(0.45, 1.6, { cx: -2.5, y0: 8.2 }), ogive(0.45, 1.6, { cx: 3.0, y0: 8.2 }), arcRond(0.3, 0.6, { cx: 0.5, y0: 2.4 }));
@@ -442,8 +442,8 @@ export function construireChapelle({ F, M, add }) {
   const yb = H + hP - 0.4;
   for (const s of [-1, 1]) F.boite(M.pierre, 0.35, 1.7, 0.5, xc + s * 0.55, yb + 0.85, C.z1 - 0.1);
   F.ajouter(M.pierre, new THREE.ConeGeometry(0.95, 0.9, 4), xc, yb + 2.1, C.z1 - 0.1, 0, PI / 4, 0);
-  const cloche = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.42, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.8, roughness: 0.4, side: THREE.DoubleSide }));
-  cloche.position.set(xc, yb + 1.2, C.z1 - 0.1); add(cloche);
+  const cloche = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.42, 14, 1, true).translate(0, -0.3, 0), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.8, roughness: 0.4, side: THREE.DoubleSide }));
+  cloche.position.set(xc, yb + 1.5, C.z1 - 0.1); add(cloche);        // (elle pivote autour de sa barre)
   F.ajouter(MATERIAUX.FER, new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), xc, yb + 1.5, C.z1 - 0.1, 0, 0, PI / 2);
   // croix de pierre au faîte nord… et la porte, qui s'ouvre quand le moine sort
   const porte = new THREE.Group(); porte.position.set(xc - dw, 0, C.z1 - 0.3); add(porte);
@@ -453,7 +453,7 @@ export function construireChapelle({ F, M, add }) {
   gp.translate(dw, 0, 0);
   porte.add(new THREE.Mesh(gp, matP));
   return {
-    porte,
+    porte, cloche,
     devant: { x: xc, z: C.z1 + 1.0 },
     ouvrir(k) { porte.rotation.y = -k * 1.6; }
   };

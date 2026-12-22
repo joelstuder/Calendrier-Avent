@@ -65,6 +65,17 @@ const COIFFES_PLUS = {
     // nuque courte
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 14, 10), 0, o - 0.012, 0.036, 0, 0, 0, 0.95, 0.92, 0.85), cheveux);
   },
+  long(T, o, cheveux) {              // longue chevelure qui tombe dans le dos, une mèche sur chaque épaule
+    COIFFES_PLUS.court(T, o, cheveux);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.1, 14, 12), 0, o - 0.2, 0.07, 0.12, 0, 0, 1.0, 2.1, 0.45), cheveux);
+    for (const s of [-1, 1]) T.ajouter('tissu', place(new THREE.SphereGeometry(0.04, 10, 8), s * 0.09, o - 0.14, -0.02, 0.15, 0, s * 0.15, 0.7, 2.4, 0.8), cheveux);
+  },
+  guimpe(T, o, cheveux) {            // guimpe de lin blanc et voile sombre
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.114, 20, 14, 0, PI * 2, 0, PI * 0.62), 0, o + 0.008, 0.008, 0.9, 0, 0, 0.92, 1.08, 1.02), 0xe8e2d4);
+    T.ajouter('tissu', place(new THREE.TorusGeometry(0.083, 0.028, 8, 20, PI), 0, o - 0.015, -0.012, -0.3, 0, PI, 1, 1.12, 1), 0xe8e2d4);
+    T.ajouter('tissu', place(new THREE.SphereGeometry(0.125, 20, 12, 0, PI * 2, 0, PI * 0.5), 0, o + 0.012, 0.03, 0.75, 0, 0, 0.95, 1.08, 1.02), cheveux);
+    T.ajouter('tissu', place(new THREE.CylinderGeometry(0.115, 0.18, 0.32, 18, 1, true, -PI / 2 - 0.5, PI + 1.0), 0, o - 0.13, 0.04, 0, 0, 0, 1, 1, 0.9), cheveux);
+  },
   raide(T, o, cheveux) {             // cheveux mi-longs, raides
     T.ajouter('tissu', place(new THREE.SphereGeometry(0.11, 18, 12, 0, PI * 2, 0, PI * 0.55), 0, o + 0.014, 0.012, 0.62, 0, 0, 0.98, 1.05, 1.05), cheveux);
     T.ajouter('tissu', place(new THREE.CylinderGeometry(0.105, 0.118, 0.2, 18, 1, false, -PI * 0.68, PI * 1.36), 0, o - 0.06, 0.014, 0, 0, 0, 1, 1, 1), cheveux);

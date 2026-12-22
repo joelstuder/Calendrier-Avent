@@ -10,6 +10,8 @@ Tout se passe dans **calendrier.js** (un bloc par jour) et dans le dossier **med
   repliques: [ { texte: "…", personnage: "…", gif: "medias/02.gif", mp3: "medias/02.mp3" } ] },
 ```
 
+Plusieurs vidéos à la suite dans une même case (la 24) : remplacer `youtube` par `parties: [ { titre: "1re partie", youtube: "…" }, { titre: "2e partie", youtube: "…" } ]`.
+
 ## Tester avant le jour J
 Ajouter `#apercu` à la fin de l'adresse : un menu permet de choisir un « jour simulé ».
 

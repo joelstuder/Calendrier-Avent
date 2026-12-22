@@ -191,6 +191,36 @@ const POSES = {
   poing: { penche: -0.05, g: 'table', d: 'cuisse' }
 };
 
+// Le torse d'un chevalier (origine aux hanches) : cotte d'armes et ses motifs, ceinture, pèlerine de mailles, épaulières
+export function cotteDArmes(B, { couleur, couleur2 = couleur, motif = 'uni', carrure: c = 1 }) {
+  // cotte d'armes (torse aplati), avec ses motifs héraldiques
+  const rB = 0.185 * c, rH = 0.21 * c, yB = 0.02, yH = 0.58, ap = 0.64;
+  const rA = (y) => rB + (rH - rB) * (y - yB) / (yH - yB);
+  const pan = (y0, y1, t0, tl, col, e = 0) => B.ajouter('tissu', place(new THREE.CylinderGeometry(rA(y1) + e, rA(y0) + e, y1 - y0, 20, 1, false, t0, tl), 0, (y0 + y1) / 2, 0, 0, 0, 0, 1, 1, ap), col);
+  if (motif === 'parti') { pan(yB, yH, 0, Math.PI, couleur2); pan(yB, yH, Math.PI, Math.PI, couleur); }
+  else pan(yB, yH, 0, Math.PI * 2, couleur);
+  const e = 0.006;
+  if (motif === 'croix') { pan(0.16, 0.54, Math.PI - 0.2, 0.4, couleur2, e); pan(0.34, 0.41, Math.PI - 0.8, 1.6, couleur2, e); }
+  if (motif === 'fasce') pan(0.27, 0.39, 0, Math.PI * 2, couleur2, e);
+  if (motif === 'pal') pan(yB, yH, Math.PI - 0.32, 0.64, couleur2, e);
+  // ceinture et boucle
+  B.ajouter('cuir', place(new THREE.CylinderGeometry(rA(0.14) + 0.012, rA(0.1) + 0.012, 0.05, 20), 0, 0.12, 0, 0, 0, 0, 1, 1, ap));
+  B.ajouter('or', place(new THREE.BoxGeometry(0.05, 0.045, 0.015), 0, 0.12, -(rA(0.12) + 0.012) * ap - 0.006));
+  // pèlerine de mailles, cou, épaulières
+  B.ajouter('maille', place(new THREE.CylinderGeometry(0.085, 0.215 * c, 0.13, 18), 0, 0.6, 0, 0, 0, 0, 1, 1, 0.78));
+  B.ajouter('maille', place(new THREE.CylinderGeometry(0.072, 0.08, 0.12, 12), 0, 0.68, 0));
+  for (const s of [-1, 1]) {
+    B.ajouter('acier', place(new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), s * 0.205 * c, 0.5, 0, 0, 0, s * 0.25, 1.1, 0.85, 1));
+    B.ajouter('acier', place(new THREE.CylinderGeometry(0.104, 0.112, 0.045, 14), s * 0.21 * c, 0.475, 0, 0, 0, s * 0.25, 1.1, 1, 1));
+  }
+}
+// La tête : casque et cimier, centrés en T
+export function coifferChevalier(B, T, { casque = 'heaume', cimier = null, couleur2, couleurCimier = couleur2, carrure = 1 }) {
+  const sommet = CASQUES[casque](B, T, carrure);
+  if (cimier) CIMIERS[cimier](B, T, sommet, couleurCimier);
+}
+export { Lot as LotChevalier };
+
 export function creerChevalier({ couleur, couleur2 = couleur, motif = 'uni', casque = 'heaume', cimier = null, couleurCimier = couleur2, pose = 'table', carrure = 1, phase = 0 }) {
   const racine = new THREE.Group();
   const c = carrure;
@@ -218,26 +248,7 @@ export function creerChevalier({ couleur, couleur2 = couleur, motif = 'uni', cas
   const loc = (v) => v.clone().applyMatrix4(inv);
   const B = new Lot();
 
-  // cotte d'armes (torse aplati), avec ses motifs héraldiques
-  const rB = 0.185 * c, rH = 0.21 * c, yB = 0.02, yH = 0.58, ap = 0.64;
-  const rA = (y) => rB + (rH - rB) * (y - yB) / (yH - yB);
-  const pan = (y0, y1, t0, tl, col, e = 0) => B.ajouter('tissu', place(new THREE.CylinderGeometry(rA(y1) + e, rA(y0) + e, y1 - y0, 20, 1, false, t0, tl), 0, (y0 + y1) / 2, 0, 0, 0, 0, 1, 1, ap), col);
-  if (motif === 'parti') { pan(yB, yH, 0, Math.PI, couleur2); pan(yB, yH, Math.PI, Math.PI, couleur); }
-  else pan(yB, yH, 0, Math.PI * 2, couleur);
-  const e = 0.006;
-  if (motif === 'croix') { pan(0.16, 0.54, Math.PI - 0.2, 0.4, couleur2, e); pan(0.34, 0.41, Math.PI - 0.8, 1.6, couleur2, e); }
-  if (motif === 'fasce') pan(0.27, 0.39, 0, Math.PI * 2, couleur2, e);
-  if (motif === 'pal') pan(yB, yH, Math.PI - 0.32, 0.64, couleur2, e);
-  // ceinture et boucle
-  B.ajouter('cuir', place(new THREE.CylinderGeometry(rA(0.14) + 0.012, rA(0.1) + 0.012, 0.05, 20), 0, 0.12, 0, 0, 0, 0, 1, 1, ap));
-  B.ajouter('or', place(new THREE.BoxGeometry(0.05, 0.045, 0.015), 0, 0.12, -(rA(0.12) + 0.012) * ap - 0.006));
-  // pèlerine de mailles, cou, épaulières
-  B.ajouter('maille', place(new THREE.CylinderGeometry(0.085, 0.215 * c, 0.13, 18), 0, 0.6, 0, 0, 0, 0, 1, 1, 0.78));
-  B.ajouter('maille', place(new THREE.CylinderGeometry(0.072, 0.08, 0.12, 12), 0, 0.68, 0));
-  for (const s of [-1, 1]) {
-    B.ajouter('acier', place(new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), s * 0.205 * c, 0.5, 0, 0, 0, s * 0.25, 1.1, 0.85, 1));
-    B.ajouter('acier', place(new THREE.CylinderGeometry(0.104, 0.112, 0.045, 14), s * 0.21 * c, 0.475, 0, 0, 0, s * 0.25, 1.1, 1, 1));
-  }
+  cotteDArmes(B, { couleur, couleur2, motif, carrure: c });
 
   // bras
   for (const s of [-1, 1]) {

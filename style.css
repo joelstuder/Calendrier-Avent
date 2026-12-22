@@ -88,6 +88,19 @@ h1 .suite{padding-bottom:.08em}
 #fondu{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:15}
 #fondu.actif{opacity:1}
 
+/* Cinématique (le 24) : on cache l'interface, bandes noires en haut et en bas */
+#btnPasser{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:14;opacity:.82}
+#btnPasser[hidden]{display:none}
+body.cine #hud,body.cine #apercu,body.cine #aide{visibility:hidden}
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:4;pointer-events:none;transition:height .7s}
+body::before{top:0}
+body::after{bottom:0}
+@media (min-aspect-ratio:1/1){body.cine::before,body.cine::after{height:7vh}}
+#voeux{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);margin:0;z-index:13;width:max-content;max-width:94vw;font:400 clamp(44px,11vw,104px)/1.1 "Uncial Antiqua",Georgia,serif;color:#ffe2a0;text-align:center;text-shadow:0 0 22px rgba(255,190,90,.9),0 2px 8px #000;pointer-events:none}
+/* Après Noël : choisir le jour à revoir */
+#apercu.revoir{background:rgba(36,23,14,.88);border:1px solid rgba(212,168,69,.6);font-size:16px}
+#apercu.revoir select{min-height:40px}
+
 /* Vue simple */
 #grille{position:fixed;inset:0;overflow-y:auto;background:var(--nuit);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));z-index:12}
 .grille-tete{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:0 auto 8px}

@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Uncial+Antiqua&display=swap">
-<link rel="stylesheet" href="style.css?v=fd785df6">
+<link rel="stylesheet" href="style.css?v=90ca5230">
 </head>
 <body>
 <canvas id="scene" aria-label="La salle de la Table ronde en 3D"></canvas>
@@ -142,6 +142,9 @@
 <div id="apercu" hidden><label for="apJour">Aperçu, jour simulé</label> <select id="apJour"></select> <button id="apReset" class="lien">effacer les cases vues</button></div>
 <p id="toast" role="status" hidden></p>
 <button id="btnAction" class="btn principal" hidden></button>
+<!-- Cinématique du 24 : bandes noires, bouton pour passer, message de Noël si les animations sont coupées -->
+<button id="btnPasser" class="btn petit" hidden>Passer ›</button>
+<p id="voeux" hidden>Joyeux Noël</p>
 
 <!-- Un objet de la salle qu'on lit (parchemin…) -->
 <section id="lecture" hidden role="dialog" aria-modal="true" aria-label="Lecture">
@@ -184,12 +187,13 @@
     </div>
   </div>
   <div class="sous-lecteur">
+    <button id="mSuite" class="btn" hidden>Passer à la 2e partie</button>
     <button id="mFini" class="btn" hidden>J'ai fini l'épisode</button>
     <button id="mPasser" class="lien">Passer directement à la réplique</button>
   </div>
 </div>
 
-<script src="calendrier.js?v=1acda8ae"></script>
-<script type="module" src="js/app.js?v=5371359d"></script>
+<script src="calendrier.js?v=e59d806f"></script>
+<script type="module" src="js/app.js?v=dee03d3d"></script>
 </body>
 </html>

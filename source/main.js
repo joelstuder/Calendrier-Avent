@@ -41,11 +41,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── Dates ──
-// En aperçu, on choisit le jour simulé ; sinon c'est la vraie date.
+// En aperçu, on choisit le jour simulé ; sinon c'est la vraie date. À partir du 25 décembre, tout le monde peut
+// choisir le jour à revoir (REVOIR) : on arrive à Noël, et le choix ne vaut que pour l'onglet en cours.
 let jourSimule = 0;
-if (APERCU) {
-  try { jourSimule = +localStorage.getItem(CLE_APERCU) || 1; } catch { jourSimule = 1; }
-}
 const dateCase = (j) => new Date(D.annee, 11, j);
 // Date du jour à l'heure suisse, quel que soit le fuseau de l'appareil (famille à l'étranger comprise) :
 // le jour change à minuit, heure de Suisse.
@@ -57,6 +55,13 @@ function dateSuisse() {
   } catch { /* Intl indisponible : heure de l'appareil */ }
   const n = new Date();
   return { a: n.getFullYear(), m: n.getMonth() + 1, j: n.getDate() };
+}
+const REVOIR = !APERCU && (() => { const { a, m, j } = dateSuisse(); return a > D.annee || (a === D.annee && m === 12 && j >= 25); })();
+const CLE_REVOIR = 'kaamelott-avent-revoir-jour';
+if (APERCU) {
+  try { jourSimule = +localStorage.getItem(CLE_APERCU) || 1; } catch { jourSimule = 1; }
+} else if (REVOIR) {
+  try { jourSimule = +sessionStorage.getItem(CLE_REVOIR) || 25; } catch { jourSimule = 25; }
 }
 function jourDuCalendrier() {
   if (jourSimule) return jourSimule;
@@ -111,7 +116,7 @@ let audioCtx = null, sonActif = true, sourcesCourantes = [];
 const tampons = new Map();
 const dejaJoue = new Set();
 function initAudio() {
-  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return; }
+  if (audioCtx) { if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); return; }
   try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch { audioCtx = null; }
 }
 async function tampon(url) {
@@ -146,6 +151,22 @@ async function jouer(urls) {
     return t - t0 - 0.6;
   } catch { /* fichier absent ou format non pris en charge */ }
   return 0;
+}
+
+// Sons fabriqués (cloche, feu d'artifice, musique du 24) : faire(ctx, sortie, t0) branche ses notes sur « sortie » ;
+// renvoie de quoi les couper en douceur, ou null si le son est coupé ou pas encore débloqué
+const sorties = new Set();
+function synthe(faire) {
+  if (!audioCtx || !sonActif) return null;
+  const g = audioCtx.createGain(); g.connect(audioCtx.destination); sorties.add(g);
+  try { faire(audioCtx, g, audioCtx.currentTime + 0.03); } catch { /* son fabriqué impossible ici */ }
+  return { couper: (d = 0.4) => couperSortie(g, d) };
+}
+function couperSortie(g, d = 0.4) {
+  if (!sorties.delete(g)) return;
+  const t = audioCtx.currentTime;
+  g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + d);
+  setTimeout(() => g.disconnect(), d * 1000 + 100);
 }
 
 // ── Plein écran (demandé au moment du toucher, seul moment où le navigateur l'accepte) ──
@@ -345,6 +366,7 @@ async function chargerSalle(id, progres) {
   appliquerQualiteSalle();
   scene.add(salle.groupe);
   scene.background = salle.fond || new THREE.Color(salle.brouillard);
+  scene.backgroundIntensity = 1;                       // (la nuit du 24 assombrit le ciel de la cour)
   // brouillard et portée de la vue : une salle en extérieur voit plus loin
   scene.fog = new THREE.Fog(salle.brouillard, salle.brouillardPres ?? 14, salle.brouillardLoin ?? 34);
   camera.far = salle.lointain ?? 60;
@@ -519,6 +541,7 @@ function avancerParcours(dt) {
 }
 
 function toucher(x, y) {
+  if (cine) return;
   if (etat.parcours) { abregerParcours(); return; }
   if (sequenceEnCours) return;
   const h = viser(x, y);
@@ -570,6 +593,24 @@ function ouvrirDepuisMur(j) {
     }, MOUVEMENT_REDUIT || dejaOuverte ? 150 : 900);
   }, 0.6);
 }
+
+// ── Cinématique : une salle prend la caméra (le 24, dans la cour) ──
+// c = { image(dt, t, camera), passer() } ; null pour rendre la main, au point { x, z, yaw, pitch }
+let cine = null;
+function cinematique(c, retour = null) {
+  if (c) {
+    cine = c; sequenceEnCours = true; touches.clear();
+    etat.cible = null; etat.suite = []; etat.glisse = null; etat.parcours = null;
+    $('#toast').hidden = true; $('#aide').hidden = true;
+  } else if (cine) {
+    cine = null; sequenceEnCours = false;
+    if (retour) { camera.position.set(retour.x, OEIL, retour.z); etat.yaw = retour.yaw; etat.pitch = retour.pitch ?? 0; etat.oeil = etat.oeilCible = OEIL; }
+    redim();                         // champ de vision normal
+  }
+  document.body.classList.toggle('cine', !!cine);
+  $('#btnPasser').hidden = !cine;
+}
+$('#btnPasser').addEventListener('click', () => cine?.passer?.());
 
 // Toucher une porte. Une porte peut donner son propre message quand elle est fermée (p.messageFerme),
 // et jouer une petite scène avant qu'on la passe (p.avantPassage() renvoie vrai s'il faut la retoucher ensuite).
@@ -711,6 +752,7 @@ canvas.addEventListener('pointercancel', () => { ptr = null; });
 
 const touches = new Set();
 addEventListener('keydown', (e) => {
+  if (cine && (e.key === 'Escape' || e.key === ' ')) { cine.passer?.(); e.preventDefault(); return; }
   if (e.key === 'Escape') { if (modaleOuverte) fermerModale(); else if (lectureOuverte) fermerLecture(); else $('#grille').hidden = true; return; }
   if (modaleOuverte || livreOuvert || lectureOuverte || sequenceEnCours || etat.parcours || e.target.closest?.('input, textarea, select')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'z', 'q'].includes(e.key)) {
@@ -776,7 +818,8 @@ function boucle() {
     if (g.t >= 1) { etat.glisse = null; g.fin?.(); }
   }
 
-  if (etat.parcours) avancerParcours(dt);
+  if (cine) cine.image(dt, t, camera);
+  else if (etat.parcours) avancerParcours(dt);
   else {
     etat.oeil += (etat.oeilCible - etat.oeil) * Math.min(1, dt * 4);      // assis à une table, on est plus bas
     camera.position.y = etat.oeil + (salle.relief?.(camera.position.x, camera.position.z) || 0);
@@ -843,6 +886,40 @@ function chargerApiYoutube() {
   return apiYoutube;
 }
 
+// Une case peut contenir plusieurs épisodes à la suite (parties: [{ titre, youtube, debut, fin }, …], ex. la 24) :
+// ils s'enchaînent tout seuls, et un bouton permet de passer au suivant
+const partiesDe = (d) => (Array.isArray(d.parties) && d.parties.length ? d.parties : [{ youtube: d.youtube, debut: d.debut, fin: d.fin }]);
+let partie = 0, tPartie = 0;
+function lirePartie(i) {
+  const j = modaleJour, d = infos(j), P = partiesDe(d), p = P[i], id = idYoutube(p.youtube);
+  partie = i; tPartie = performance.now();
+  $('#mEpisode').textContent = [d.episode || 'Épisode à renseigner', P.length > 1 ? p.titre || `partie ${i + 1} sur ${P.length}` : ''].filter(Boolean).join(' — ');
+  $('#mSuite').hidden = i >= P.length - 1;
+  $('#mSuite').textContent = P[i + 1]?.bouton || 'Passer à la 2e partie';
+  $('#mFini').hidden = true;
+  if (!id) { try { lecteur?.destroy(); } catch { /* absent */ } lecteur = null; secours('', 0); return; }
+  const debut = +p.debut || 0, fin = +p.fin || 0;
+  if (lecteur?.loadVideoById) {
+    try { lecteur.loadVideoById({ videoId: id, startSeconds: debut, ...(fin ? { endSeconds: fin } : {}) }); return; } catch { lecteur = null; }
+  }
+  $('#mLecteur').innerHTML = '<div id="yt"></div>';
+  chargerApiYoutube().then(() => {
+    if (modaleJour !== j || partie !== i) return;
+    lecteur = new YT.Player('yt', {
+      videoId: id, width: '100%', height: '100%',
+      playerVars: { autoplay: 1, start: debut, ...(fin ? { end: fin } : {}), rel: 0, playsinline: 1, fs: 1 },
+      events: {
+        onReady: (e) => { try { e.target.playVideo(); } catch { /* l'utilisateur lancera lui-même */ } },
+        onStateChange: (e) => {
+          if (e.data !== 0 || performance.now() - tPartie < 1500) return;      // (la fin de la partie d'avant peut arriver en retard)
+          if (partie < partiesDe(infos(j)).length - 1) lirePartie(partie + 1); else reveler();
+        },
+        onError: () => { const q = partiesDe(infos(j))[partie]; try { lecteur?.destroy(); } catch { /* rien */ } lecteur = null; secours(idYoutube(q.youtube), q.debut); }
+      }
+    });
+  }).catch(() => secours(id, debut));
+}
+
 function secours(id, debut) {
   const zone = $('#mLecteur');
   zone.innerHTML = id
@@ -873,35 +950,16 @@ function agrandir(rect, fin) {
 }
 
 function ouvrirModale(j, rect) {
-  const d = infos(j);
   modaleJour = j;
   regardees.add(j);
   agrandir(rect, () => {
     modaleOuverte = true;
     $('#mJour').textContent = `${j} décembre`;
-    $('#mEpisode').textContent = d.episode || 'Épisode à renseigner';
     $('#mRevel').hidden = true;
     $('#mFini').hidden = true;
     $('#mPasser').hidden = false;
     $('#mPasser').textContent = vus.has(j) && j < jourDuCalendrier() ? 'Voir les répliques' : 'Passer directement à la réplique';
-    const zone = $('#mLecteur');
-    zone.innerHTML = '<div id="yt"></div>';
-    const id = idYoutube(d.youtube);
-    if (!id) secours('', 0);
-    else {
-      chargerApiYoutube().then(() => {
-        if (modaleJour !== j) return;
-        lecteur = new YT.Player('yt', {
-          videoId: id, width: '100%', height: '100%',
-          playerVars: { autoplay: 1, start: +d.debut || 0, ...(+d.fin ? { end: +d.fin } : {}), rel: 0, playsinline: 1, fs: 1 },
-          events: {
-            onReady: (e) => { try { e.target.playVideo(); } catch { /* l'utilisateur lancera lui-même */ } },
-            onStateChange: (e) => { if (e.data === 0) reveler(); },
-            onError: () => secours(id, d.debut)
-          }
-        });
-      }).catch(() => secours(id, d.debut));
-    }
+    lirePartie(0);
     $('#modale').hidden = false;
     $('#modale .fermer').focus({ preventScroll: true });
   });
@@ -990,17 +1048,19 @@ function reveler() {
   $('#mRevel').scrollTop = 0;
   $('#mPasser').hidden = true;
   $('#mFini').hidden = true;
+  $('#mSuite').hidden = true;
   if (!vus.has(j)) { marquerVu(j); majGrille(); }
   try { lecteur?.pauseVideo(); } catch { /* lecteur absent */ }
   jouer(mp3sDu(d));
 }
 
 function revoir() {
-  const d = infos(modaleJour);
+  const d = infos(modaleJour), P = partiesDe(d);
   $('#mRevel').hidden = true;
   $('#mPasser').hidden = false;
   $('#mPasser').textContent = 'Voir les répliques';
-  try { lecteur?.seekTo(+d.debut || 0, true); lecteur?.playVideo(); } catch { /* rien */ }
+  if (P.length > 1) { lirePartie(0); return; }
+  try { lecteur?.seekTo(+P[0].debut || 0, true); lecteur?.playVideo(); } catch { /* rien */ }
 }
 
 function fermerModale() {
@@ -1015,13 +1075,14 @@ function fermerModale() {
   horloge.getDelta();
   // la case se referme tant qu'elle n'est pas révélée au mur (le lendemain)
   const c = salle?.cases[j];
-  if (c) { c.lumiereCible = 0; if (!estReveleeAuMur(j)) c.cible = 0; }
+  if (c) { c.lumiereCible = 0; if (!estReveleeAuMur(j)) c.cible = 0; c.apresFermeture?.(); }
 }
 
 $('#modale .fermer').addEventListener('click', fermerModale);
 $('#mPasser').addEventListener('click', () => reveler());
 $('#mFini').addEventListener('click', () => reveler());
 $('#mRevoir').addEventListener('click', revoir);
+$('#mSuite').addEventListener('click', () => lirePartie(partie + 1));
 
 // ── Lecture d'un objet de la salle (parchemin, grimoire…) : une page qui s'affiche par-dessus la scène ──
 // contenu : HTML écrit dans le code d'une salle (jamais du texte venu d'ailleurs)
@@ -1073,7 +1134,7 @@ const moteur = {
   passer: () => passerLaPorte(1),
   lire,
   // vrai quand le visiteur ne regarde pas la salle (livre, épisode ou page ouverts)
-  occupe: () => livreOuvert || modaleOuverte || lectureOuverte,
+  occupe: () => livreOuvert || modaleOuverte || lectureOuverte || !!cine,
   // secondes passées aujourd'hui à explorer le château (toutes salles, hors livre, épisode et lecture)
   tempsDuJour,
   // où se trouve le visiteur (position de la caméra au sol, direction du regard)
@@ -1083,6 +1144,8 @@ const moteur = {
   jouer: (url) => jouer(url),
   sonDebloque: () => !!audioCtx,     // le premier toucher a eu lieu (le son peut partir)
   precharger: (url) => { if (audioCtx) tampon(url).catch(() => {}); },   // charge un son à l'avance (pour qu'il parte à l'heure)
+  synthe,                            // sons fabriqués (voir plus haut)
+  cinematique,                       // la salle prend la caméra (voir plus haut)
   // passer une porte donnée de la salle (avec sa cinématique)
   passerPorte: (p) => passerLaPorte(p),
   // ouvrir une case comme si on l'avait touchée
@@ -1166,7 +1229,7 @@ $('#btnSon').addEventListener('click', () => {
   sonActif = !sonActif;
   $('#btnSon').setAttribute('aria-pressed', String(sonActif));
   $('#btnSon .lib').textContent = sonActif ? 'Son activé' : 'Son coupé';
-  if (!sonActif) couperSon();
+  if (!sonActif) { couperSon(); for (const g of [...sorties]) couperSortie(g, 0.2); }
 });
 
 // ── Le livre du pupitre : accueil et mode d'emploi ──
@@ -1226,17 +1289,31 @@ function statut() {
     const n = Math.ceil((dateCase(1) - new Date()) / 86400000);
     return n <= 1 ? 'La première case s\'ouvre demain !' : `La première case s'ouvre dans ${n} jours.`;
   }
+  if (REVOIR && auj < 25) return `Vous revoilà le ${auj} décembre.`;
   if (auj >= 25) return 'Joyeux Noël ! Toutes les cases sont ouvertes.';
   return `Aujourd'hui, la case ${auj} vous attend.`;
 }
 
 function preparerApercu() {
-  if (!APERCU) return;
+  if (!APERCU && !REVOIR) return;
+  if (REVOIR) {
+    // après Noël : le même menu, pour tout le monde, avec d'autres mots
+    $('#apercu').classList.add('revoir');
+    $('#apercu label').textContent = 'Revivre le château';
+    $('#apReset').hidden = true;
+  }
   const sel = $('#apJour');
   sel.innerHTML = Array.from({ length: 25 }, (_, i) => i + 1)
     .map((n) => `<option value="${n}"${n === jourSimule ? ' selected' : ''}>${n === 25 ? 'Noël' : n + ' déc.'}</option>`).join('');
   sel.addEventListener('change', () => {
-    try { localStorage.setItem(CLE_APERCU, sel.value); } catch { /* rien */ }
+    try {
+      if (APERCU) localStorage.setItem(CLE_APERCU, sel.value);
+      else {
+        sessionStorage.setItem(CLE_REVOIR, sel.value);
+        // les énigmes du jour choisi repartent de zéro
+        for (const k of Object.keys(localStorage)) if (k.startsWith(CLE_TEMPS) || k.startsWith('kaamelott-avent-chambre-')) localStorage.removeItem(k);
+      }
+    } catch { /* rien */ }
     location.reload();
   });
   $('#apReset').addEventListener('click', () => {
@@ -1345,7 +1422,8 @@ for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener
 // sur l'écran d'accueil), on recharge pour repartir du nouveau jour, sans couper un épisode en cours.
 const jourAuChargement = jourDuCalendrier();
 function verifierChangementDeJour() {
-  if (APERCU || document.hidden) return;
+  if (APERCU || REVOIR || document.hidden) return;
+  if (cine) return;
   if (jourDuCalendrier() !== jourAuChargement && !modaleOuverte && !lectureOuverte) location.reload();
 }
 document.addEventListener('visibilitychange', verifierChangementDeJour);
