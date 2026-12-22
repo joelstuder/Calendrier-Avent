@@ -324,8 +324,14 @@ export function construireScenes({ add: ajouterA, moteur, jour, chapelle, objets
     // durées des répliques (mesurées sur les fichiers) : Léodagan parle de 0 à 2,6 s, le roi répond de 3,0 à 4,6 s
     const DUREE = coincee ? 4.8 : 2.7;
     let parle = -99;
+    // le 24, on débouche du chemin juste devant eux : ils attendent le premier geste du visiteur (avancer ou regarder
+    // autour) pour se disputer, et partent alors aussitôt, même si l'on tourne déjà la tête (Joel, 22 déc.)
+    const attendGeste = jour >= 24;
+    if (attendGeste) moteur?.precharger?.(SONS.baliste2);
     reg.ajouter({
-      nom: 'leodagan', x: coincee ? pos.x - 0.5 : pos.x, z: coincee ? pos.z + 0.3 : pos.z, rayon: 10, cone: 0.6, pause: 40,
+      peut: () => !attendGeste || moteur?.depuisGeste?.() != null,
+      get cone() { return attendGeste && parle < 0 && (moteur?.depuisGeste?.() ?? 9) < 3 ? null : 0.6; },
+      nom: 'leodagan', x: coincee ? pos.x - 0.5 : pos.x, z: coincee ? pos.z + 0.3 : pos.z, rayon: 10, pause: 40,
       jouer(t) { parle = t; jouer(coincee ? SONS.baliste2 : SONS.baliste1); return DUREE + 0.6; }
     });
     const ryBase = La.ry, ryRoi = Ra ? Ra.ry : 0;

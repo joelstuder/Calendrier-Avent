@@ -62,6 +62,8 @@ export const eclat = (force = 1, crepite = true) => (ctx, s, t0) => {
 };
 // un éternuement magique : « pouf »
 export const pouf = () => (ctx, s, t0) => { souffle(ctx, s, t0, 0.5, 0.4, 2400, 160); for (let i = 0; i < 7; i++) note(ctx, s, t0 + 0.05 + i * 0.055, 880 * Math.pow(2, i / 6), 0.35, 0.035); };
+// les volets de la case qui s'ouvrent : une volée de clochettes
+export const volets = () => (ctx, s, t0) => { const e = echo(ctx, s, 0.45); [0, 5, 7, 12, 17, 19, 24].forEach((n, i) => { const f = 587.33 * Math.pow(2, n / 12); note(ctx, e, t0 + i * 0.075, f, 1.9, 0.07); note(ctx, e, t0 + i * 0.075, f * 2.76, 0.6, 0.02); }); };
 // les poules affolées
 export const caquets = (d = 3.2) => (ctx, s, t0) => {
   for (let t = 0; t < d; t += 0.09 + Math.random() * 0.12) {

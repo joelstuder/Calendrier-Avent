@@ -346,7 +346,7 @@ async function chargerSalle(id, progres) {
   const def = CONSTRUCTEURS[id];
   const res = await chargerRessources(def.ressources, progres);
   if (salle) { scene.remove(salle.groupe); liberer(salle.groupe); gifs.clear(); }
-  boutonAction(null); etat.oeil = etat.oeilCible = OEIL; etat.suite = [];
+  boutonAction(null); etat.oeil = etat.oeilCible = OEIL; etat.suite = []; premierGeste = 0;
   salle = def.construire({ decor: D.decor || [], res, moteur });
   salle.id = id;
   // Les portes mènent aux salles voisines dans l'ordre de calendrier.js (et s'ouvrent à leur premier jour).
@@ -573,7 +573,12 @@ function rectCase(c) {
 function ouvrirDepuisMur(j) {
   if (!estOuverte(j)) { toast(`Patience ! Cette case s'ouvre le ${j} décembre.`); return; }
   const c = salle.cases[j];
-  if (c.avantOuverture?.()) return;        // une petite scène doit se jouer d'abord (la taverne)
+  if (c.avantOuverture?.()) {              // une petite scène doit se jouer d'abord (la taverne)
+    // une cinématique qui finit par ouvrir la case toute seule (la 24) : on profite de ce toucher pour le plein écran,
+    // et on charge le lecteur d'avance
+    if (cine) { demanderPleinEcran(); chargerApiYoutube().catch(() => {}); }
+    return;
+  }
   demanderPleinEcran();
   etat.oeilCible = OEIL;
   sequenceEnCours = true;
@@ -720,8 +725,12 @@ async function allerDansSalle(id) {
 }
 
 let ptr = null;
+// premier geste du visiteur depuis qu'il est dans la salle (un toucher, pour avancer ou pour regarder autour ; ou une touche)
+let premierGeste = 0;
+const noterGeste = () => { if (!premierGeste && !sequenceEnCours && !etat.parcours) premierGeste = performance.now(); };
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  noterGeste();
   ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), bouge: 0 };
   canvas.setPointerCapture?.(e.pointerId);
 });
@@ -756,7 +765,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (modaleOuverte) fermerModale(); else if (lectureOuverte) fermerLecture(); else $('#grille').hidden = true; return; }
   if (modaleOuverte || livreOuvert || lectureOuverte || sequenceEnCours || etat.parcours || e.target.closest?.('input, textarea, select')) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'z', 'q'].includes(e.key)) {
-    touches.add(e.key); etat.cible = null; etat.suite = []; etat.glisse = null; etat.oeilCible = OEIL; e.preventDefault();
+    noterGeste(); touches.add(e.key); etat.cible = null; etat.suite = []; etat.glisse = null; etat.oeilCible = OEIL; e.preventDefault();
   }
 });
 addEventListener('keyup', (e) => touches.delete(e.key));
@@ -914,6 +923,8 @@ function lirePartie(i) {
           if (e.data !== 0 || performance.now() - tPartie < 1500) return;      // (la fin de la partie d'avant peut arriver en retard)
           if (partie < partiesDe(infos(j)).length - 1) lirePartie(partie + 1); else reveler();
         },
+        // le navigateur exige parfois un toucher pour lancer une vidéo avec le son
+        onAutoplayBlocked: () => { if (modaleOuverte) toast('Touchez l\'image pour lancer l\'épisode.', { bas: true }); },
         onError: () => { const q = partiesDe(infos(j))[partie]; try { lecteur?.destroy(); } catch { /* rien */ } lecteur = null; secours(idYoutube(q.youtube), q.debut); }
       }
     });
@@ -1142,6 +1153,8 @@ const moteur = {
   // jouer un son (respecte « Son activé » ; ne joue rien tant que le son n'est pas débloqué par un toucher)
   // renvoie (promesse) la durée du son en secondes, 0 s'il n'y en a pas
   jouer: (url) => jouer(url),
+  // secondes écoulées depuis le premier geste du visiteur dans cette salle (null : il n'a encore rien touché)
+  depuisGeste: () => (premierGeste ? (performance.now() - premierGeste) / 1000 : null),
   sonDebloque: () => !!audioCtx,     // le premier toucher a eu lieu (le son peut partir)
   precharger: (url) => { if (audioCtx) tampon(url).catch(() => {}); },   // charge un son à l'avance (pour qu'il parte à l'heure)
   synthe,                            // sons fabriqués (voir plus haut)

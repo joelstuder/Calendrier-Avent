@@ -1,6 +1,6 @@
 // Le 24 (et après) : Noël dans la cour. Neige, crépuscule, lanternes, sapins, grand feu ; puis, au premier toucher de
 // la case 24, la case résiste, le moine sonne la cloche et toute la cour se rassemble (environ une minute, qu'on peut
-// passer). On retouche la case : les deux épisodes. À la fermeture : le roi raye sa liste, la baliste tire, et le feu
+// passer) ; alors la case s'ouvre toute seule : les deux épisodes. À la fermeture : le roi raye sa liste, la baliste tire, et le feu
 // d'artifice écrit « Joyeux Noël ». Ensuite, toucher la baliste relance le feu d'artifice.
 // Scène originale, sans voix ni extrait de la série ; tous les sons sont fabriqués (noelSons.js).
 import * as THREE from 'three';
@@ -235,10 +235,13 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
     pos.y = Math.max(0.35, pos.y);
     if (p.secousse) { const s = p.secousse(film.e); pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; }
     camera.position.copy(pos); camera.quaternion.setFromRotationMatrix(M4.lookAt(pos, fini, HAUT));
-    const fov = haut ? p.fovH ?? 68 : p.fov ?? 48; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const val = (f) => (typeof f === 'function' ? f(film?.e ?? 0) : f), fov = val(haut ? p.fovH ?? 68 : p.fov ?? 48); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
   const glisser = (a, b, c, d) => { const A = V(...a), B = V(...b), C = V(...c), D = V(...d); return (k) => { const u = entre(k, 0, 1); return [A.clone().lerp(B, u), C.clone().lerp(D, u)]; }; };
   let musique = null;
+
+  // d'où l'on regarde la case s'ouvrir (le même endroit que main.js quand on la touche)
+  const devantCase = () => { const c = cases[24], r = c.reculOuverture * (moteur.portrait ? 1.5 : 1); return { x: c.position.x + r, z: c.position.z, yaw: PI / 2, pitch: Math.atan2(c.position.y - 1.65, r) }; };
 
   // ════ 1 — Le rassemblement ════
   function rassemblement() {
@@ -294,12 +297,12 @@ export function construireNoel({ add, groupe, moteur, jour, M, objets, scenes, c
         cam: () => { const d = V(-Math.sin(F.ry), 0, -Math.cos(F.ry)); return [V(F.x, 0.62, F.z).addScaledVector(d, -1.9), V(F.x, 0.35, F.z).addScaledVector(d, 1.8)]; } },
       // les poules
       { d: 3.8, fov: 58, recul: 1, cam: glisser([3.5, 0.95, -5.7], [3.2, 0.8, -6.3], [6.8, 0.5, -8.6], [6.2, 0.55, -8.8]), debut: () => { lumPorte.position.set(4.2, 2.4, -6.2); lumPorte.intensity = 16; son(S.caquets(3.0)); }, image: (e) => { if (Math.floor(e * 5) !== Math.floor((e - dtc) * 5) && e < 2.2) plumer(6.5, -8.4, 6); } },
-      // tout le monde se réunit
-      { d: 12.5, fov: 54, fovH: 76, recul: 1.05, debut: () => { lumPorte.position.set(P.XF + 1.2, 2.6, P.ZD); lumPorte.intensity = 15; cage.visible = false; for (const p of [q.roi, q.boisfendu]) { poserA(p, -4.4, p.place.z + 1.2, p.place); envoyer(p, [], 1.2); } for (const p of troupe) if (!p.visible) poserA(p, p.place.x, p.place.z, cible.case); porteG.cible = 0; },
-        cam: (k, e) => { const u = entre(e, 0, 8.2), w = entre(e, 8.6, 12.3), A = V(-1.6, 1.7, 7.4).lerp(V(0.6, 7.6, 2.6), u), B = V(-12.0, 1.2, 2.2).lerp(V(CASE.x, 5.0, 2.0), u); return [A.lerp(V(VISITEUR.x, 1.65, VISITEUR.z), w), B.lerp(V(CASE.x, 7.7, CASE.z), w)]; },
-        image: (e) => { scenes.menace = null; if (e > 1.5) for (const p of paysans) p.colere = false; if (e > 4) porteChateau.cible = 0; lumPorte.intensity *= e > 4 ? 0.985 : 1; } }
+      // tout le monde se réunit ; les volets s'ouvrent sous les yeux de la foule, la caméra s'approche, et l'épisode démarre
+      { d: 12.6, fov: (e) => 54 + 10 * entre(e, 9.2, 12.4), fovH: (e) => 76 + 2 * entre(e, 9.2, 12.4), recul: 1, debut: () => { lumPorte.position.set(P.XF + 1.2, 2.6, P.ZD); lumPorte.intensity = 15; cage.visible = false; for (const p of [q.roi, q.boisfendu]) { poserA(p, -4.4, p.place.z + 1.2, p.place); envoyer(p, [], 1.2); } for (const p of troupe) if (!p.visible) poserA(p, p.place.x, p.place.z, cible.case); porteG.cible = 0; },
+        cam: (k, e) => { const u = entre(e, 0, 7.4), w = entre(e, 9.4, 12.4), D = devantCase(), A = V(-1.6, 1.7, 7.4).lerp(V(0.6, 7.6, 2.6), u), B = V(-12.0, 1.2, 2.2).lerp(V(CASE.x, 5.0, 2.0), u); return [A.lerp(V(D.x, 1.65, D.z), w), B.lerp(c.position, w)]; },
+        image: (e) => { scenes.menace = null; if (e > 1.5) for (const p of paysans) p.colere = false; if (e > 4) porteChateau.cible = 0; lumPorte.intensity *= e > 4 ? 0.985 : 1; if (e > 7.9) une('volets', () => { c.cible = 1; c.lumiereCible = 1; joie = 0.7; musique?.couper(3.2); musique = null; son(S.volets()); }); if (e > 7.9) lumCase.intensity = 14 + 40 * entre(e, 7.9, 8.8); } }
     ];
-    jouerFilm(plans, () => { c.groupe.position.copy(base); c.groupe.rotation.y = rot; installer(); musique?.couper(1.6); musique = null; moteur.cinematique(null, VISITEUR); moteur.toast('Tout le monde est là. Touchez la case !', { bas: true }); });
+    jouerFilm(plans, () => { c.groupe.position.copy(base); c.groupe.rotation.y = rot; installer(); lumCase.intensity = 14; musique?.couper(0.8); musique = null; moteur.cinematique(null, devantCase()); moteur.ouvrirCase(24); });
   }
 
   // ════ 2 — Après les épisodes : la liste, la baliste, le feu d'artifice ════
